@@ -1,26 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Inter_Tight, League_Gothic } from "next/font/google";
-import Nav from "@/components/Nav";
-import Footer from "@/components/Footer";
-import HorizontalScroll from "@/components/HorizontalScroll";
-import Effects from "@/components/Effects";
-import Parallax from "@/components/Parallax";
-import Atmosphere from "@/components/Atmosphere";
+import { Playfair, Schibsted_Grotesk } from "next/font/google";
+import Bars from "@/components/Bars";
 import Loader from "@/components/Loader";
+import Motion from "@/components/Motion";
 import "./globals.css";
 
-const display = League_Gothic({
+const sans = Schibsted_Grotesk({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-league",
+  variable: "--font-schibsted",
 });
 
-const text = Inter_Tight({
+const serif = Playfair({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-inter-tight",
+  style: "italic",
+  axes: ["opsz"],
+  variable: "--font-playfair",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#090a09",
+  themeColor: "#ffffff",
 };
 
 export const metadata: Metadata = {
@@ -67,51 +65,29 @@ export const metadata: Metadata = {
   },
 };
 
+// Decided before first paint: `loading` shows the loading page, and `fx` holds the
+// rising lines down until Motion lets them go. Without scripts neither is ever set.
+const BOOT =
+  "document.documentElement.classList.add('loading');" +
+  "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('fx')";
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${text.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
-        {/* Decided before first paint, so hidden letters never flash in. `lite` is the
-            lighter version for devices with little memory or few cores, or ones that
-            were measured to scroll slowly earlier in this visit (Effects.tsx). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "(function(){var c=document.documentElement.classList,n=navigator;c.add('loading');" +
-              "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)c.add('fx');" +
-              "try{if(n.deviceMemory<=4||n.hardwareConcurrency<=2||sessionStorage.getItem('lite'))c.add('lite')}catch(e){}" +
-              "})()",
-          }}
-        />
-        {/* without scripts nothing would ever lift the loading screen */}
-        <noscript>
-          <style>{".loader{display:none}"}</style>
-        </noscript>
+        <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body>
-        <Loader />
-        <a
-          href="#hero"
-          className="label sr-only z-20 bg-fg p-3 text-ground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-        >
+        <a href="#main" className="skip">
           Skip to content
         </a>
-        <Atmosphere />
-        <HorizontalScroll />
-        <Effects />
-        <Parallax />
-        <Nav />
-        {children}
-        <Footer />
-        <div aria-hidden className="grain" />
+        <Loader />
+        <Motion />
+        <Bars>{children}</Bars>
       </body>
     </html>
   );

@@ -1,156 +1,95 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { PERSON } from "@/content/portfolio";
-import { prefersReducedMotion } from "@/lib/layout";
+import { LIGHT } from "@/lib/light";
+import { prefersReducedMotion, READY } from "@/lib/scroll";
 
-// one slat per section of the site, in order
-const SLATS = ["Intro", "About", "Work", "Stack", "Experience", "Freelance", "Contact"];
+// long enough for the count to be read, and no longer than this whatever the network does
+const SHORTEST = 1500;
+const LONGEST = 9000;
 
-// it never shows for less than this, however fast the pictures arrive
-const MIN_TIME = 2000;
-// and never holds the door shut longer than this on a bad connection
-const MAX_WAIT = 15000;
+// once the count is full: a short pause, then the line and the words leave
+const PAUSE = 180;
+const LEAVE = 560;
 
-// The screen a visit opens on: seven slats, one per section, filling from the floor in
-// turn as the pictures arrive, under a counter. At a hundred the counter leaves and the
-// slats lift away one after another, onto a page whose pictures are all loaded and
-// decoded, so nothing pops in later.
-//
-// It's in the server's HTML, so it covers the page from the first paint; `loading` on
-// <html> (set in layout.tsx) holds the page's own entrance back until it has lifted.
+// The first credit of the page, on its centre line. The line itself is the progress: it
+// grows until the fonts and every picture are in, then draws away and the headline rises.
 export default function Loader() {
-  const [gone, setGone] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
+  const [stage, setStage] = useState<"counting" | "leaving" | "gone">("counting");
 
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const html = document.documentElement;
-    const fills = [...el.querySelectorAll<HTMLElement>(".loader-fill")];
-    const slats = [...el.querySelectorAll<HTMLElement>(".loader-slat")];
-    const digits = [...el.querySelectorAll<HTMLElement>(".loader-digit")];
-    let cancelled = false;
     let frame = 0;
+    let loaded = 0;
+    const timers: number[] = [];
+    const after = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms));
 
-    // every picture on the page is fetched now and decoded, rather than as it scrolls in
-    const pictures = [...document.querySelectorAll<HTMLImageElement>("main img")];
-    const total = pictures.length + 1;
-    let ready = 0;
-    const mark = () => {
-      ready += 1;
+    const light = new Image();
+    light.src = LIGHT;
+    const waits: Promise<unknown>[] = [
+      document.fonts.ready,
+      light.decode().catch(() => {}),
+      ...[...document.querySelectorAll<HTMLImageElement>("main img")].map((img) => {
+        // lazy ones would otherwise wait to be scrolled to
+        img.loading = "eager";
+        return img.decode().catch(() => {});
+      }),
+    ];
+    waits.forEach((w) => w.then(() => loaded++));
+
+    const ready = () => {
+      setStage("gone");
+      document.documentElement.classList.remove("loading");
+      window.dispatchEvent(new Event(READY));
     };
-    for (const img of pictures) {
-      img.loading = "eager";
-      const decoded = () => img.decode().catch(() => {}).then(mark);
-      if (img.complete) decoded();
-      else {
-        img.addEventListener("load", decoded, { once: true });
-        img.addEventListener("error", mark, { once: true });
-      }
-    }
-    document.fonts.ready.then(mark);
-
     const finish = () => {
-      html.classList.remove("loading");
-      // the page's own entrance starts now (Effects.tsx)
-      window.dispatchEvent(new Event("site-ready"));
+      setProgress(1);
+      if (prefersReducedMotion()) return ready();
+      after(PAUSE, () => setStage("leaving"));
+      after(PAUSE + LEAVE, ready);
     };
 
-    const leave = async () => {
-      if (prefersReducedMotion()) {
-        finish();
-        setGone(true);
-        return;
-      }
-      // the words rise out of their masks first, then the slats lift, left to right
-      const words = [...el.querySelectorAll<HTMLElement>("[data-leave]")].map((word) =>
-        word.animate([{ transform: "translateY(-110%)" }], {
-          duration: 520,
-          easing: "cubic-bezier(0.6, 0, 0.4, 1)",
-          fill: "forwards",
-        }),
-      );
-      await Promise.all(words.map((a) => a.finished)).catch(() => {});
-      if (cancelled) return;
-      el.style.pointerEvents = "none";
-      finish();
-      const lifts = slats.map((slat, i) =>
-        slat.animate([{ transform: "translateY(-101%)" }], {
-          duration: 1000,
-          delay: i * 70,
-          easing: "cubic-bezier(0.7, 0, 0.2, 1)",
-          fill: "forwards",
-        }),
-      );
-      await Promise.all(lifts.map((a) => a.finished)).catch(() => {});
-      if (!cancelled) setGone(true);
-    };
-
-    const began = performance.now();
-    let before = began;
+    const start = performance.now();
     let shown = 0;
-    const tick = (now: number) => {
-      const elapsed = now - began;
-      const loaded = elapsed > MAX_WAIT ? 1 : ready / total;
-      // whichever is further behind sets the pace: the clock, or the pictures
-      const target = Math.min(elapsed / MIN_TIME, loaded, 1);
-      shown += (target - shown) * (1 - Math.exp(-0.012 * Math.min(now - before, 64)));
-      before = now;
-      if (target === 1 && shown > 0.995) shown = 1;
-
-      const text = String(Math.round(shown * 100)).padStart(3, "0");
-      digits.forEach((digit, i) => {
-        if (digit.textContent !== text[i]) digit.textContent = text[i];
-      });
-      fills.forEach((fill, i) => {
-        const level = Math.max(0, Math.min(1, shown * fills.length - i));
-        fill.style.transform = `scaleY(${level.toFixed(3)})`;
-        slats[i].toggleAttribute("data-lit", level > 0);
-      });
-
-      if (shown === 1) leave();
-      else frame = requestAnimationFrame(tick);
+    const tick = () => {
+      const spent = performance.now() - start;
+      const real = spent > LONGEST ? 1 : loaded / waits.length;
+      const target = Math.min(real, spent / SHORTEST);
+      // eases towards the truth rather than jumping with each file
+      shown += (target - shown) * 0.14;
+      if (target >= 1 && shown > 0.992) return finish();
+      setProgress(shown);
+      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
 
     return () => {
-      cancelled = true;
       cancelAnimationFrame(frame);
+      timers.forEach((t) => window.clearTimeout(t));
     };
   }, []);
 
-  if (gone) return null;
+  if (stage === "gone") return null;
 
   return (
-    <div ref={root} className="loader" role="status" aria-label="Loading">
-      {SLATS.map((name, i) => (
-        <div key={name} aria-hidden className="loader-slat">
-          <i className="loader-fill" />
-          <p className="loader-tag label">
-            <span>{String(i + 1).padStart(2, "0")}</span>
-            <span className="loader-name">{name}</span>
-          </p>
-        </div>
-      ))}
-
-      <p aria-hidden className="loader-count">
-        <span data-leave>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="loader-digit">
-              0
-            </span>
-          ))}
-        </span>
+    <div
+      className="loader"
+      data-leaving={stage === "leaving" || undefined}
+      style={{ "--p": progress.toFixed(4) } as CSSProperties}
+    >
+      <p className="sr-only" role="status">
+        Loading {PERSON.name}&rsquo;s portfolio
       </p>
-
-      <p aria-hidden className="loader-note label">
-        <span data-leave>
-          {PERSON.name}
-          <br />
-          Portfolio — {new Date().getFullYear()}
-        </span>
-      </p>
+      <div aria-hidden className="pair">
+        <p className="rise" data-in="">
+          <span className="serif">Loading</span>
+        </p>
+        <p className="rise" data-in="">
+          <span>{Math.floor(progress * 100)}</span>
+        </p>
+      </div>
+      <div aria-hidden className="loader-line" />
     </div>
   );
 }

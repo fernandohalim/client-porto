@@ -1,29 +1,26 @@
 import { PERSON, WORK } from "@/content/portfolio";
-import Strip from "./Strip";
-import Rise from "./Rise";
+import Line from "./Line";
+import WorkList from "./WorkList";
 
 export default function Work() {
   return (
-    <section id="work" className="panel">
-      <div className="head">
-        <h2 data-drift className="display reveal"><Rise text="Selected work" /></h2>
-        <p className="reveal lede">{WORK.intro}</p>
+    <section id="work" tabIndex={-1} className="section">
+      <div className="pair stacks">
+        <h2 className="serif section-title">Selected work</h2>
+        <p className="section-intro">{WORK.intro}</p>
       </div>
-
-      <Strip label="Selected work" items={WORK.projects} />
-
-      <article className="reveal mt-8 flex flex-col justify-end gap-3 h-scroll:mt-0 h-scroll:w-72 h-scroll:flex-none">
-        <h3 className="label">{WORK.openSource.title}</h3>
-        <p className="lede">{WORK.openSource.blurb}</p>
-        <a
-          href={PERSON.github}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="link label w-fit"
-        >
-          {WORK.openSource.cta} <span aria-hidden>↗</span>
-        </a>
-      </article>
+      <WorkList projects={WORK.projects} />
+      <div className="pair stacks more">
+        <h3 className="serif section-title">{WORK.openSource.title}</h3>
+        <div>
+          <p className="section-intro">{WORK.openSource.blurb}</p>
+          <p className="section-intro mt-4">
+            <a href={PERSON.github} target="_blank" rel="noopener noreferrer" className="drawn">
+              <Line>{WORK.openSource.cta}</Line>
+            </a>
+          </p>
+        </div>
+      </div>
     </section>
   );
 }

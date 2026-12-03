@@ -1,28 +1,40 @@
+import type { CSSProperties } from "react";
 import { ABOUT, ABOUT_STATS } from "@/content/portfolio";
-import Rise from "./Rise";
+import Line from "./Line";
 
+const words = ABOUT.lede.split(" ");
+
+// The statement and everything under it share one left edge, the centre line. Its words
+// come up to full ink as they're scrolled to.
 export default function About() {
   return (
-    <section id="about" className="panel">
-      <div className="flex flex-col justify-between gap-6 h-scroll:w-[max(24rem,calc(var(--h)*0.85))]">
-        <h2 data-drift className="display reveal"><Rise text="About" /></h2>
-        <div className="reveal flex flex-col gap-3">
-          <p className="lede">{ABOUT.lede}</p>
-          <p>{ABOUT.body}</p>
-          <a href="#experience" className="link label w-fit">
-            Where I&apos;ve worked
-          </a>
-        </div>
+    <section id="about" tabIndex={-1} className="section">
+      <div className="pair stacks statement">
+        <h2 className="serif">About</h2>
+        <p style={{ "--count": words.length } as CSSProperties}>
+          {words.map((word, i) => (
+            <span key={i}>
+              <span className="word" style={{ "--i": i } as CSSProperties}>
+                {word}
+              </span>{" "}
+            </span>
+          ))}
+        </p>
       </div>
-
-      <dl className="reveal mt-10 flex flex-col justify-end h-scroll:mt-0 h-scroll:w-[max(18rem,calc(var(--h)*0.5))]">
+      <div className="pair about-more">
+        <span />
+        <p className="about-body">{ABOUT.body}</p>
+      </div>
+      <dl className="figures dim">
         {ABOUT_STATS.map((s) => (
-          <div
-            key={s.label}
-            className="flex items-baseline justify-between gap-6 border-t border-rule py-2"
-          >
-            <dt className="label">{s.label}</dt>
-            <dd className="font-display text-6xl leading-none">{s.value}</dd>
+          <div key={s.label} className="pair dims lit">
+            <dt className="serif">
+              {/* the link covers the whole row */}
+              <a href={s.href} className="covers">
+                <Line>{s.label}</Line>
+              </a>
+            </dt>
+            <dd>{s.value}</dd>
           </div>
         ))}
       </dl>

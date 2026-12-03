@@ -1,36 +1,23 @@
+import type { CSSProperties } from "react";
 import { HERO, PERSON } from "@/content/portfolio";
-import Rise from "./Rise";
+import Headline from "./Headline";
 
 export default function Hero() {
   return (
-    <section
-      id="hero"
-      className="panel flex flex-col justify-between gap-8 h-scroll:w-screen h-scroll:flex-row h-scroll:items-end"
-    >
-      <h1 data-drift className="display reveal h-scroll:[--size:min(calc(var(--h)/5),9vw)] max-w-[20ch]">
-        <Rise text={HERO.headline} />
-      </h1>
-      <div className="reveal label flex w-56 flex-none flex-col gap-2 h-scroll:pb-1">
-        <p>
-          {PERSON.name} — {PERSON.role}
+    <section id="hero" tabIndex={-1} className="card">
+      {/* "end to end." is held together by no-break spaces, so this makes three lines */}
+      <Headline
+        as="h1"
+        className="hero-title"
+        lines={HERO.headline.split(" ")}
+      />
+      <div className="pair card-credit">
+        <p className="rise" style={{ "--n": 3 } as CSSProperties}>
+          <span className="serif">{PERSON.role}</span>
         </p>
-        <p>{HERO.availability}</p>
-        {/* the page runs sideways here, which nothing else on the first screen says */}
-        <p aria-hidden className="hidden h-scroll:block">
-          Scroll <span className="scroll-cue">→</span>
+        <p className="rise" style={{ "--n": 4 } as CSSProperties}>
+          <span>{PERSON.name}</span>
         </p>
-        <ul className="mt-3 flex flex-col gap-1">
-          <li>
-            <a href="#work" className="link">
-              Selected work
-            </a>
-          </li>
-          <li>
-            <a href="#contact" className="link">
-              Get in touch
-            </a>
-          </li>
-        </ul>
       </div>
     </section>
   );

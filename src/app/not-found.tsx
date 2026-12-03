@@ -1,33 +1,40 @@
-import Link from "next/link";
+import Headline from "@/components/Headline";
+import Line from "@/components/Line";
 
-// a full page load, so the browser lands on the section start (see Nav)
-const WORK_HREF = "/#work";
+const LINKS = [
+  { name: "Back home", href: "/" },
+  { name: "Selected work", href: "/#work" },
+];
 
 export default function NotFound() {
   return (
-    <main>
-      <div className="panel flex-col justify-between gap-8 h-scroll:w-screen h-scroll:flex-row h-scroll:items-end">
-        <h1 className="display max-w-[14ch] h-scroll:[--size:min(calc(var(--h)/4.2),10vw)]">
-          This page isn&rsquo;t in the index.
-        </h1>
-        <div className="flex max-w-md flex-none flex-col gap-3 h-scroll:w-80">
-          <p className="label">Error 404</p>
-          <p>
-            It may have moved, been renamed, or never existed at all. The work, the
-            stack and the way to reach me are all still where you left them.
-          </p>
-          <ul className="label flex gap-5">
-            <li>
-              <Link href="/" className="link">
-                Back home
-              </Link>
-            </li>
-            <li>
-              <a href={WORK_HREF} className="link">
-                Selected work
-              </a>
-            </li>
-          </ul>
+    <main id="main" tabIndex={-1}>
+      <div className="card last-card" style={{ marginTop: 0 }}>
+        <Headline
+          as="h1"
+          className="end-title"
+          lines={["This page isn’t", "in the index."]}
+        />
+        <div className="end-credits">
+          <div className="pair stacks">
+            <p className="serif">Error 404</p>
+            <p className="note">
+              It may have moved, been renamed, or never existed at all. The work, the stack
+              and the way to reach me are all still where you left them.
+            </p>
+          </div>
+          <div className="pair stacks">
+            <p className="serif">Go to</p>
+            <ul>
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href}>
+                    <Line>{l.name}</Line>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </main>

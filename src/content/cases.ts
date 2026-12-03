@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Case studies, shown under a project once it's opened (scroll down in the view).
+// Case studies, shown under each project (components/CaseStudy.tsx).
 //
 // Two shapes share one type:
 //   "long"  — Selected work. A lede, four sections, three pictures.
@@ -9,8 +9,8 @@
 // a real one, swap `longCase()` / `briefCase()` in portfolio.ts for an object of the
 // same shape, or pass the parts you have: `longCase({ lede: "…", sections: […] })`.
 //
-// Pictures (all optional; an empty slot draws a labelled frame of the right shape):
-//   cover      4:5    1600 × 2000   `image` in portfolio.ts — the slat and the opened view
+// Pictures (all optional; an empty slot shows only its caption):
+//   cover      4:5    1600 × 2000   `image` in portfolio.ts — the project's main picture
 //   images[0]  16:10  2400 × 1500   the wide shot
 //   images[1]  4:3    1600 × 1200   a detail, set beside images[2]
 //   images[2]  4:3    1600 × 1200
@@ -19,7 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type CaseImage = {
-  /** leave out to draw the labelled placeholder frame */
+  /** leave out until there is one; only the caption shows */
   src?: string;
   /** what the picture shows, for screen readers */
   alt: string;
@@ -32,7 +32,7 @@ export type CaseStudy = {
   kind: "long" | "brief";
   /** stack and year or status are added from the project itself */
   facts: { label: string; value: string }[];
-  /** the opening paragraph, in larger type; long only */
+  /** the opening paragraph; long only */
   lede?: string;
   sections: CaseSection[];
   /** up to three: [0] wide 16:10, then [1] and [2] as a 4:3 pair */

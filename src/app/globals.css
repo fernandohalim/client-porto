@@ -1,1452 +1,1123 @@
 @import "tailwindcss";
 
-/* keep in step with HORIZONTAL_QUERY in src/lib/layout.ts */
-@custom-variant h-scroll (@media (min-width: 768px) and (min-height: 600px));
-
-/* the opened project sets picture and words side by side only where they can fit */
-@custom-variant project-row (@media (min-width: 768px) and (min-aspect-ratio: 1/1));
-
-@theme {
-  --color-ground: var(--ground);
-  --color-fg: var(--fg);
-  --color-rule: color-mix(in srgb, var(--fg) 40%, transparent);
-
-  --font-display: var(--font-league), Impact, sans-serif;
-  --font-text: var(--font-inter-tight), Helvetica, Arial, sans-serif;
-}
+/* ── The idea ────────────────────────────────────────────────────────────────
+   Film credits. Everything hangs on one centre line: what something is, in italic
+   serif, ends at it; who or what it is, in grotesque, starts from it.
+   The white page is the frame; text dissolves at its top and bottom edges, and the last
+   card fades to black.
+   Hover is the main interaction, and the text itself never moves: a line draws
+   under it, its neighbours step back (.dim), a picture opens from the centre line, or
+   light falls through the letters (.light).
+   ─────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  color-scheme: dark;
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --pad-y: max(88px, 11vh);
-  --pad-x: max(32px, 5vh);
-  --h: calc(100vh - 2 * var(--pad-y));
-  --ground: #090a09;
-  --fg: #bac4b8;
+  --paper: #ffffff;
+  --ink: #1c1c1c;
+  --soft: #6b6b6b; /* 5.3:1 on paper */
+
+  --sans: var(--font-schibsted), Arial, sans-serif;
+  --serif: var(--font-playfair), Georgia, serif;
+
+  --edge: clamp(1.25rem, 2.3vw, 2.25rem); /* page margin */
+  --gap: clamp(1rem, 2.8vw, 2.75rem); /* across the centre line */
+  --bar: 4.25rem;
+  --section: clamp(9rem, 27vh, 17rem);
+
+  /* three lines have to fit between the bars, above the credit */
+  --t-huge: max(3rem, min(13vw, (100svh - 15.5rem) / 3.1));
+  --t-title: clamp(3.25rem, 8vw, 10rem);
+  --t-name: clamp(1.75rem, 3.6vw, 4rem);
+  --t-lede: clamp(1.375rem, 2vw, 2rem);
+  --t-item: clamp(1.25rem, 1.75vw, 1.75rem);
+
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-both: cubic-bezier(0.7, 0, 0.2, 1);
 }
 
-body {
-  background: var(--ground);
-  color: var(--fg);
-  font-family: var(--font-text);
-  font-size: 1rem;
-  line-height: 1.4;
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 106.25%;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  scrollbar-color: #bdbdbd transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  /* hidden italic copies and headline overhang may reach past the edge */
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 :focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
+  outline: 2px solid var(--ink);
+  outline-offset: 5px;
 }
 
+main:focus,
 section:focus {
   outline: none;
 }
 
-html:has(dialog[open]) {
-  overflow: hidden;
+.serif {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  /* the serif is drawn smaller; this brings its lowercase level with the grotesque */
+  font-size-adjust: 0.5;
+  letter-spacing: -0.012em;
 }
 
-@variant h-scroll {
-  html {
-    overscroll-behavior: none;
-    overflow-y: hidden;
-    scrollbar-width: none; /* the tick rail in the header shows progress */
-  }
-
-  body {
-    display: flex;
-    width: max-content;
-    min-width: 100%;
-    height: 100vh;
-  }
-
-  main {
-    display: flex;
-    height: 100%;
-  }
+.soft {
+  color: var(--soft);
 }
 
-/* film grain over the whole page, jumping a few times a second like real film */
-.grain {
+.small {
+  font-size: 0.9375rem;
+}
+
+.skip {
   position: fixed;
-  inset: -256px;
-  z-index: 30;
-  pointer-events: none;
-  background: url("/textures/grain.png") 0 0 / 256px 256px;
-  opacity: 0.09;
+  z-index: 60;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-200%);
 }
 
-/* ── the loading screen ────────────────────────────────────────────────── */
-
-/* Seven slats side by side, one per section. Each fills from the floor in its turn as
-   the pictures load, under a counter, and at a hundred they lift away one after another
-   (Loader.tsx). Under the grain, over everything else. */
-html.loading {
-  overflow: hidden;
+.skip:focus {
+  transform: none;
 }
 
-.loader {
-  --edge: 20px;
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  display: flex;
-  overflow: clip;
-  color: var(--fg);
+/* ── the centre line ───────────────────────────────────────────────────────── */
 
-  @variant h-scroll {
-    --edge: 32px;
-  }
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--gap);
+  align-items: baseline;
 }
 
-.loader-slat {
-  position: relative;
-  flex: 1;
-  /* a hair of overlap, so no seam of the page shows between two slats */
-  margin-right: -1px;
-  background: var(--ground);
-  will-change: transform;
-
-  & + & {
-    border-left: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
-  }
-}
-
-.loader-fill {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--fg) 9%, var(--ground));
-  transform: scaleY(0);
-  transform-origin: bottom;
-}
-
-/* a slat's number and name wake as its turn comes */
-.loader-tag {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 24px 10px;
-  opacity: 0.25;
-  transition: opacity 0.5s;
-
-  @variant h-scroll {
-    padding: 28px 14px;
-  }
-}
-
-.loader-slat[data-lit] .loader-tag {
-  opacity: 1;
-}
-
-/* on a phone the slats are too slim for names; the numbers carry it */
-.loader-name {
-  display: none;
-
-  @media (min-width: 900px) {
-    display: block;
-  }
-}
-
-.loader-count,
-.loader-note {
-  position: absolute;
-  z-index: 1;
-  /* each is a mask its words rise out of at the end */
-  overflow: clip;
-
-  > [data-leave] {
-    display: block;
-  }
-}
-
-.loader-count {
-  left: var(--edge);
-  bottom: 16px;
-  font-family: var(--font-display);
-  font-size: min(46vh, 40vw);
-  line-height: 0.86;
-}
-
-/* fixed boxes, so the number doesn't shiver as its digits change width */
-.loader-digit {
-  display: inline-block;
-  width: 0.35em;
-  text-align: center;
-}
-
-.loader-note {
-  right: var(--edge);
-  bottom: 24px;
+.pair > :first-child {
   text-align: right;
 }
 
-/* ── behind the content ────────────────────────────────────────────────── */
+.section {
+  padding: var(--section) var(--edge) 0;
+  scroll-margin-top: calc(var(--section) * -0.45);
+}
 
-/* The section colour eases here, on this one layer. Easing a variable that every
-   element inherits makes the browser restyle the whole page on each frame, which
-   stalls the scroll. */
-.atmosphere {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
+.section-title {
+  font-size: var(--t-lede);
+  line-height: 1.3;
+}
+
+.section-intro {
+  max-width: 30em;
+  font-size: var(--t-lede);
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+/* ── hover: the words stay still, and what is around them answers ──────────── */
+
+.underdraw {
+  padding-bottom: 0.04em;
+  background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 max(1px, 0.035em);
+  transition: background-size 0.5s var(--ease);
+}
+
+.drawn .underdraw,
+[aria-current] .underdraw {
+  background-position: 0 100%;
+  background-size: 100% max(1px, 0.035em);
+}
+
+@media (hover: hover) {
+  /* drawn from the left, and wiped away towards the right */
+  :is(a, button):hover .underdraw {
+    background-position: 0 100%;
+    background-size: 100% max(1px, 0.035em);
+  }
+
+  .drawn:hover .underdraw {
+    background-position: 100% 100%;
+    background-size: 0 max(1px, 0.035em);
+  }
+
+  .dim .dims {
+    transition: opacity 0.5s ease;
+  }
+
+  .dim:has(.lit:hover) .dims:not(:has(.lit:hover)):not(.lit:hover) {
+    opacity: 0.25;
+  }
+}
+
+/* a copy of the headline filled with a picture, seen only where the light falls */
+.light {
+  --reach: 1.5em;
+  position: absolute;
+  inset: -0.3em;
+  padding: 0.3em;
+  background-position: center;
+  background-size: cover;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
   pointer-events: none;
-  background-color: var(--ground);
-  transition: background-color 0.9s var(--ease);
+  user-select: none;
+  transition: opacity 0.7s ease;
+  mask-image: radial-gradient(
+    circle calc(var(--reach) * 1.35) at var(--x, 0) var(--y, 0),
+    #000 25%,
+    rgb(0 0 0 / 0.6) 55%,
+    transparent
+  );
 }
 
-.mist-track {
-  position: absolute;
-  inset: 0 auto auto 0;
-  will-change: transform;
-}
+/* ── lines that rise out of nothing (first screen, last screen, project titles) ─ */
 
-.mist {
+.rise {
   display: block;
-  background: url("/textures/mist.png") 0 0 / var(--tile) var(--tile);
+  clip-path: inset(-0.06em -1em -0.2em);
 }
 
-/* a track moves by at most one tile with scroll, the mist by one more as it drifts */
-.mist-a,
-.mist-b {
-  width: calc(100vw + 2 * var(--tile));
-  height: calc(100vh + var(--tile));
+.rise > span {
+  display: inline-block;
+  transition: transform 1.15s var(--ease);
+  transition-delay: calc(var(--n, 0) * 90ms);
 }
 
-.mist-a {
-  --tile: 1024px;
-  opacity: 0.05;
+.fx .rise:not([data-in]) > span {
+  transform: translateY(125%);
 }
 
-.mist-b {
-  --tile: 1400px;
-  opacity: 0.035;
-}
+/* ── app bar and footer ────────────────────────────────────────────────────── */
 
-.far-name {
-  display: none;
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: max-content;
-  margin-top: -68vh;
-  font-family: var(--font-display);
-  font-size: 136vh;
-  line-height: 1;
-  white-space: nowrap;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--fg) 3%, transparent);
-  will-change: transform;
-}
-
-@media (min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  .far-name {
-    display: block;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .grain {
-    animation: grain 0.9s steps(1) infinite;
-  }
-}
-
-/* The mist only drifts on the sideways page. An animation that never ends keeps the
-   browser drawing every frame, which a phone pays for in battery for something this faint. */
-@media (min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  .mist-a {
-    animation: drift-a 110s linear infinite;
-  }
-
-  .mist-b {
-    animation: drift-b 170s linear infinite;
-  }
-}
-
-/* ── the light version ─────────────────────────────────────────────────── */
-
-/* `lite` is set on <html> for devices with little memory or few cores (layout.tsx), and
-   by Effects.tsx when scrolling is measured to be slow. Everything that keeps drawing
-   while nothing happens is stopped, and the blurred copies of the pictures, the most
-   expensive thing to draw as they scroll in, are left out. The layout doesn't change. */
-.lite {
-  .grain,
-  .mist {
-    animation: none;
-  }
-
-  .far-name,
-  .slat-blur,
-  .xp-blur {
-    display: none;
-  }
-
-  /* dimmed a little further in place of the blur, so the words on top stay readable */
-  .slat-plate img {
-    filter: brightness(0.48) grayscale(1);
-  }
-}
-
-@keyframes grain {
-  0% { transform: translate(0, 0); }
-  14% { transform: translate(-83px, 57px); }
-  28% { transform: translate(61px, -112px); }
-  42% { transform: translate(-131px, -39px); }
-  56% { transform: translate(97px, 88px); }
-  70% { transform: translate(-44px, 143px); }
-  84% { transform: translate(126px, -71px); }
-}
-
-@keyframes drift-a {
-  to { transform: translate3d(-1024px, -1024px, 0); }
-}
-
-@keyframes drift-b {
-  from { transform: translate3d(-1400px, 0, 0); }
-  to { transform: translate3d(0, -1400px, 0); }
-}
-
-/* ── type ──────────────────────────────────────────────────────────────── */
-
-.brand {
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.panel {
-  padding: 64px 20px;
-
-  @variant h-scroll {
-    display: flex;
-    flex: none;
-    gap: 8vh;
-    height: 100%;
-    padding: var(--pad-y) var(--pad-x);
-  }
-}
-
-/* ── header ────────────────────────────────────────────────────────────── */
-
-/* On a phone a slim bar stays at the top, stepping up out of the way while reading down
-   and back on the way up; its ground fades out below so nothing is cut by a hard edge.
-   From h-scroll up it's the fixed header over the sideways page. */
-.site-header {
-  position: sticky;
-  top: 0;
+.bar {
+  color: var(--ink);
+  position: fixed;
   z-index: 20;
-  background: linear-gradient(var(--ground) 60%, transparent);
-  transition: translate 0.45s var(--ease);
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  height: var(--bar);
+  padding-inline: var(--edge);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
-  &[data-hidden] {
-    translate: 0 -100%;
+.bar > * {
+  transition:
+    transform 0.6s var(--ease),
+    opacity 0.35s ease;
+}
+
+.bar a,
+.bar button {
+  padding-block: 0.6rem;
+  pointer-events: auto;
+}
+
+/* the page dissolves under the bars, and still a little when they are away */
+.bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  height: calc(var(--bar) * 1.7);
+  background: linear-gradient(var(--paper) 52%, transparent);
+  transition: transform 0.6s var(--ease);
+}
+
+.bar-top {
+  top: 0;
+}
+
+.bar-bottom {
+  bottom: 0;
+}
+
+.bar-bottom::before {
+  inset: auto 0 0;
+  background: linear-gradient(to top, var(--paper) 52%, transparent);
+}
+
+/* three parts, with the middle one on the centre line */
+@media (min-width: 56rem) {
+  .bar-bottom {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
   }
 
-  @variant h-scroll {
-    position: fixed;
-    inset-inline: 0;
-    z-index: 10;
-    align-items: flex-start;
-    padding: 24px 32px;
-    background: none;
-    translate: none;
+  .bar-bottom > :last-child {
+    grid-column: 3;
+    justify-self: end;
   }
 }
 
-/* buttons reset these, so Menu and Close read like the labels around them */
-.site-header button,
-.menu button {
-  text-transform: inherit;
-  letter-spacing: inherit;
+.bars-away .bar > * {
+  opacity: 0;
+}
+
+.bars-away .bar :is(a, button) {
+  pointer-events: none;
+}
+
+:is(.bars-away, .loading) .bar-top > * {
+  transform: translateY(-1.5rem);
+}
+
+:is(.bars-away, .loading) .bar-bottom > * {
+  transform: translateY(1.5rem);
+}
+
+/* while the credits roll by themselves, their clock stays in view */
+.rolling .bar-bottom > .roll-credits {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+html.rolling .bar-bottom::before {
+  transform: none;
+}
+
+.no-roll .roll-credits {
+  visibility: hidden;
+}
+
+.runtime {
+  display: inline-block;
+  min-width: 6.2em;
+  margin-left: 0.8em;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.bars-away .bar-top::before {
+  transform: translateY(-58%);
+}
+
+.bars-away .bar-bottom::before {
+  transform: translateY(58%);
+}
+
+.loading .bar > * {
+  opacity: 0;
+}
+
+.bar ul {
+  display: flex;
+  gap: 1.6rem;
+}
+
+.bar button {
   cursor: pointer;
 }
 
-/* the phone menu: the whole screen, sections in large type */
-.menu[open] {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
+.menu-button {
+  display: none;
+}
+
+.menu {
   width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: 100%;
   max-height: none;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--ground);
-  color: var(--fg);
+  background: var(--paper);
+  color: var(--ink);
 }
 
-.menu::backdrop {
-  background: transparent;
-}
-
-.menu-sections {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 24px 20px;
-}
-
-.menu-link {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  font-family: var(--font-display);
-  font-size: clamp(3rem, 15vw, 5rem);
-  line-height: 0.95;
-  text-transform: uppercase;
-  opacity: 0.5;
-
-  &[aria-current] {
-    opacity: 1;
-  }
-}
-
-.menu-number {
-  font-family: var(--font-text);
-  min-width: 1.5rem;
-}
-
-.menu-foot {
-  display: flex;
-  gap: 20px;
-  padding: 16px 20px 28px;
-  border-top: 1px solid var(--color-rule);
-  margin-inline: 20px;
-  padding-inline: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /* it drops in from the top, then the sections rise one after another */
-  .menu[open] {
-    animation: menu-drop 0.6s var(--ease);
-  }
-
-  .menu[open] .menu-link {
-    animation: menu-line 0.75s cubic-bezier(0.25, 1, 0.5, 1) backwards;
-    animation-delay: calc(0.18s + var(--i) * 0.05s);
-  }
-}
-
-@keyframes menu-drop {
-  from {
-    transform: translateY(-100%);
-  }
-}
-
-@keyframes menu-line {
-  from {
-    transform: translateY(110%);
-  }
-}
-
-/* the last screen keeps the header's side margins, so their edges line up */
-.panel.contact {
-  @variant h-scroll {
-    padding-inline: 2rem;
-  }
-}
-
-.display {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.005em;
-  line-height: 0.95;
-  text-transform: uppercase;
-  font-size: clamp(56px, 18vw, 96px);
-
-  @variant h-scroll {
-    font-size: var(--size, calc(var(--h) / 4.6));
-  }
-}
-
-.lede {
-  font-size: clamp(1.125rem, 2.4vh, 1.375rem);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-.label {
-  font-size: 0.75rem;
-  line-height: 1.25;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-
-/* heading letters rise from behind their own baseline, once */
-.rise-word {
-  display: inline-block;
-  /* the letters are separate boxes, so without this a long word can break between them */
-  white-space: nowrap;
-  overflow: clip;
-  overflow-clip-margin: 0.04em;
-}
-
-.rise-letter {
-  display: inline-block;
-}
-
-.fx .reveal:has(.rise):not(.in) {
-  opacity: 1;
-  translate: none;
-}
-
-.fx .reveal .rise-letter {
-  transition: translate 1.1s var(--ease);
-  transition-delay: min(calc(var(--i) * 24ms), 600ms);
-}
-
-.fx .reveal:not(.in) .rise-letter {
-  translate: 0 105%;
-}
-
-.link {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  transition: text-underline-offset 0.3s;
-
-  &:hover {
-    text-underline-offset: 7px;
-  }
-}
-
-/* the arrow beside "Scroll" on the first screen nudges forward now and then */
-.scroll-cue {
-  display: inline-block;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.lite) .scroll-cue {
-    animation: scroll-cue 2.8s var(--ease) 1.5s 4;
-  }
-}
-
-@keyframes scroll-cue {
-  40% {
-    transform: translateX(8px);
-  }
-}
-
-/* a section opener: its width is set here and the text wraps to it */
-.head {
+.menu[open] {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 32px;
-
-  @variant h-scroll {
-    flex: none;
-    width: max(20rem, calc(var(--h) * 0.66));
-    /* never narrower than the title's longest word */
-    min-width: min-content;
-    margin-bottom: 0;
-  }
+  padding: 0 var(--edge) 1.5rem;
+  animation: appear 0.35s ease;
 }
 
-/* content eases in once, the first time it's seen */
-.fx .reveal {
-  transition:
-    opacity 1s var(--ease),
-    translate 1.1s var(--ease);
-}
-
-.fx .reveal:not(.in) {
-  opacity: 0;
-  translate: 0 18px;
-}
-
-/* ── strips: Work and Freelance ────────────────────────────────────────── */
-
-/* On a phone each slat is a thin band with its name inside, stacked like the
-   Experience bands; tapping one opens the same view. From h-scroll up they stand
-   side by side as tall slats. */
-.strip {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-
-  @variant h-scroll {
-    --thin: max(92px, calc(var(--h) * 0.14));
-    --wide: max(280px, calc(var(--h) * 0.66));
-    --gap: 12px;
-    flex: none;
-    flex-direction: row;
-    gap: var(--gap);
-    align-self: stretch;
-    /* room for one open slat is always kept, so nothing past the strip ever moves */
-    width: calc(var(--count) * var(--thin) + (var(--count) - 1) * var(--gap) + var(--wide) - var(--thin));
-
-    & > li {
-      flex: none;
-      width: var(--thin);
-    }
-
-    & > li[data-open] {
-      width: var(--wide);
-    }
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .strip > li {
-    transition: width 0.7s var(--ease);
-  }
-}
-
-.slat {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 76px;
-  padding: 12px 16px;
-  text-align: left;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline-offset: 6px;
-  }
-
-  @variant h-scroll {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    min-height: 0;
-    height: var(--h);
-    padding: 0;
-  }
-}
-
-.slat-media {
-  position: absolute;
-  inset: 0;
-  display: block;
-  overflow: hidden;
-
-  @variant h-scroll {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    flex: 1;
-    min-height: 0;
-  }
-}
-
-/* one fixed-size picture per slat: opening a slat uncovers more of it rather than
-   rescaling it, and the spare width either side is what the parallax pans across */
-.slat-plate {
-  position: absolute;
-  inset: 0;
-
-  @variant h-scroll {
-    --travel: calc(var(--h) * 0.09);
-    --plate: calc(var(--wide) + 2 * var(--travel));
-    right: auto;
-    left: calc(50% - var(--plate) / 2);
-    width: var(--plate);
-  }
-
-  /* closed slats rest in grey; only the open one (hovered, tapped or focused) takes colour */
-  img {
-    object-fit: cover;
-    filter: brightness(0.62) grayscale(1);
-    transition: filter 0.6s;
-  }
-
-  /* closed, a blurred copy covers the picture, overscanned so the blur doesn't
-     soften its edges; it fades away as the slat opens. Its own dimming never changes,
-     so nothing under the blur has to be drawn again. */
-  .slat-blur {
-    filter: brightness(0.4) grayscale(1) blur(8px);
-    transition: opacity 0.6s;
-  }
-}
-
-/* the blurred copies overscan by a fixed margin rather than a scale: a short band (a
-   slat or year band on a phone) grows only a few px under scale(1.08), less than the
-   blur's own fade, so its soft edge showed inside. !important beats next/image's inline fill */
-.slat-blur,
-.xp-blur {
-  inset: -24px !important;
-  width: calc(100% + 48px) !important;
-  height: calc(100% + 48px) !important;
-  max-width: none;
-}
-
-/* not quite 0, so the browser keeps it drawn and closing doesn't hitch */
-.strip li[data-open] .slat-blur {
-  opacity: 0.001;
-}
-
-/* the picture draws open from the bottom the first time it's seen */
-.fx .strip .reveal {
-  opacity: 1;
-  translate: none;
-  transition: width 0.7s var(--ease);
-}
-
-.fx .strip .reveal .slat-media {
-  transition: clip-path 1.2s var(--ease);
-}
-
-.fx .strip .reveal:not(.in) .slat-media {
-  clip-path: inset(100% 0 0 0);
-}
-
-/* while one is open its neighbours sink back */
-.strip:has(li[data-open]) li:not([data-open]) img:not(.slat-blur) {
-  filter: brightness(0.34) grayscale(1);
-}
-
-/* The open slat lifts into full light and its name is underlined. Tied to the open
-   state rather than :hover, so pictures don't light up as they scroll past a resting
-   cursor. */
-.strip li[data-open] img:not(.slat-blur) {
-  filter: none;
-}
-
-li[data-open] .slat-name {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-/* on a phone: the name large on the left, year and stack small on the right */
-.slat-meta {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 2px;
-  width: 100%;
-
-  /* a fixed block whose column never changes width, so the text doesn't reflow
-     while its slat opens */
-  @variant h-scroll {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 2px;
-    width: var(--thin);
-    height: 6.75rem;
-  }
-}
-
-.slat-name {
-  grid-row: span 2;
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  line-height: 0.92;
-  letter-spacing: -0.005em;
-  text-wrap: balance;
-
-  @variant h-scroll {
-    font-family: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    letter-spacing: inherit;
-  }
-}
-
-/* on a phone each line has its own mask, so the words can rise away when the band
-   opens and rise back when it closes; padded so accents and descenders aren't cut */
-.slat-meta > * {
-  overflow: clip;
-  padding: 0.2em 0.02em;
-  margin: -0.2em -0.02em;
-
-  @variant h-scroll {
-    overflow: visible;
-    padding: 0;
-    margin: 0;
-  }
-}
-
-.slat-line {
-  display: block;
-}
-
-.slat-meta > :not(.slat-name) {
-  text-align: right;
-
-  @variant h-scroll {
-    text-align: left;
-  }
-}
-
-.slat-more {
-  display: block;
-  opacity: 0.7;
-
-  @variant h-scroll {
-    position: absolute;
-    top: 0;
-    left: calc(var(--thin) + 16px);
-    width: calc(var(--wide) - var(--thin) - 16px);
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-}
-
-li[data-open] .slat-more {
-  opacity: 1;
-  transition: opacity 0.5s 0.2s;
-}
-
-/* says the slat can be opened; a phone band is plainly a button already */
-.slat-open {
-  display: none;
-
-  @variant h-scroll {
-    display: block;
-    margin-top: 2px;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-}
-
-/* ── stack: drifting rows ─────────────────────────────────────────────── */
-
-.stack-rows {
-  --name: 3.25rem;
-  display: flex;
-  flex-direction: column;
-
-  @variant h-scroll {
-    --name: calc(var(--h) / 7.2);
-    flex: none;
-    justify-content: flex-end;
-    width: max(40rem, calc(var(--h) * 1.3));
-  }
-}
-
-/* a ruled line per group: its name small on the left, the drifting names beside it */
-.stack-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 6px;
-  padding: 10px 0 6px;
-  border-top: 1px solid var(--color-rule);
-
-  @variant h-scroll {
-    grid-template-columns: 7rem 1fr;
-    align-items: end;
-    gap: 16px;
-  }
-}
-
-.stack-label {
-  @variant h-scroll {
-    padding-bottom: 0.6em;
-  }
-}
-
-/* the names come and go softly at the edges rather than being cut */
-.stack-window {
-  /* otherwise the run's whole length would widen the grid column */
-  min-width: 0;
-  overflow: clip;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-
-.stack-track {
-  display: flex;
-  width: max-content;
-}
-
-.stack-run {
-  display: flex;
-  flex: none;
-  font-family: var(--font-display);
-  font-size: var(--name);
-  line-height: 0.95;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* a dot after every name, the last included, so the two runs join evenly */
-.stack-name {
-  transition: opacity 0.35s;
-
-  &::after {
-    content: "·";
-    margin: 0 0.35em;
-    opacity: 0.4;
-  }
-}
-
-/* pointing at a row holds it still and lifts the name under the cursor */
-.stack-row:hover .stack-name {
-  opacity: 0.3;
-}
-
-.stack-row .stack-name:hover {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .stack-track {
-    /* every row at the same slow pace, about one letter a second */
-    animation: stack-drift calc(var(--chars) * 1s) linear infinite;
-  }
-
-  .stack-track[data-dir="right"] {
-    animation-direction: reverse;
-  }
-
-  .stack:not([data-running]) .stack-track,
-  .stack-row:hover .stack-track {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes stack-drift {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* ── the opened project ────────────────────────────────────────────────── */
-
-/* One scrolling page: a bar that stays at the top, the first screen with the picture
-   and words, the case study under it, and the Previous / Next bar that stays at the
-   bottom. */
-.project {
-  --px: 20px;
-  --bar: 56px;
-  --steps: 88px;
-  --project-ground: #070807;
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  background: var(--project-ground);
-  color: var(--fg);
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  /* a slim, quiet scrollbar: it's the sign that there's more below */
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--fg) 30%, transparent) transparent;
-  /* sideways drags are left to the swipe between projects */
-  touch-action: pan-y pinch-zoom;
-
-  @variant h-scroll {
-    --px: 32px;
-  }
-
-  button {
-    cursor: pointer;
-  }
-}
-
-.project-bar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.menu-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: var(--bar);
-  padding: 0 var(--px);
-  background: linear-gradient(var(--project-ground) 72%, transparent);
+  font-size: 0.9375rem;
 }
 
-/* the word is small; the area that takes the press is not */
-.project-close {
-  margin: -14px;
-  padding: 14px;
-  text-transform: inherit;
-  letter-spacing: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.menu-head button {
+  padding-block: 0.6rem;
 }
 
-.project-screen {
-  display: flex;
-  align-items: center;
-  min-height: calc(100dvh - var(--bar) - var(--steps));
-  padding: 12px var(--px) 28px;
+.menu-list a {
+  display: block;
+  padding-block: 0.12em;
+  font-size: min(3rem, 8.2svh);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
 }
 
-.project-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  margin-top: 4px;
+.menu-list a[aria-current] {
+  font-family: var(--serif);
+  font-style: italic;
+  letter-spacing: -0.012em;
 }
 
-.project-link {
-  width: fit-content;
-  /* taller than the text, so it's an easy press */
-  padding-block: 10px;
-  margin-block: -10px;
-  text-transform: inherit;
-  letter-spacing: inherit;
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── title card and end card ───────────────────────────────────────────────── */
+
+.card {
+  position: relative;
+  display: grid;
+  place-content: center;
+  min-height: 100svh;
+  padding: calc(var(--bar) + 1rem) var(--edge) calc(var(--bar) + 5.5rem);
+}
+
+.huge {
+  position: relative;
+  font-size: var(--t-huge);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+}
+
+.huge .serif {
+  letter-spacing: -0.035em;
+}
+
+/* each line steps across the centre, like a title being laid out by hand */
+.huge .line {
+  display: block;
   white-space: nowrap;
 }
 
-.project-nav {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
+.hero-title .line:nth-child(1) {
+  margin-left: -0.55em;
+}
+
+.hero-title .line:nth-child(2) {
+  margin-left: 0.95em;
+}
+
+.hero-title .line:nth-child(3) {
+  margin-left: 0.1em;
+}
+
+.card-credit {
+  position: absolute;
+  inset-inline: var(--edge);
+  bottom: calc(var(--bar) + 2.25rem);
+  font-size: var(--t-item);
+  line-height: 1.3;
+}
+
+/* ── loading: the centre line grows with the count, then draws away ─────────── */
+
+.loader {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  height: var(--steps);
-  /* solid behind the words, fading only above them */
-  background: linear-gradient(transparent, var(--project-ground) 22%);
-}
-
-.project-step {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 0;
-  padding: 0 var(--px) 16px;
-  text-align: left;
-
-  &:last-child {
-    align-items: flex-end;
-    text-align: right;
-  }
-
-  &:focus-visible {
-    outline-offset: -6px;
-  }
-}
-
-.project-step-name {
-  max-width: 100%;
-  font-family: var(--font-display);
-  font-size: 1.625rem;
-  line-height: 1;
-  text-transform: uppercase;
-  opacity: 0.6;
-  transition: opacity 0.3s;
-
-  /* a long client name is cut short rather than wrapped */
-  > [data-swap] {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.project-step:hover .project-step-name,
-.project-step:focus-visible .project-step-name {
-  opacity: 1;
-}
-
-/* ── the case study under an opened project ────────────────────────────── */
-
-.case {
-  --rail: 11rem;
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: 24px var(--px) 56px;
-
-  @media (min-width: 768px) {
-    gap: 64px;
-    padding-top: 40px;
-    padding-bottom: 80px;
-  }
-}
-
-.case-head,
-.case-section {
-  display: grid;
-  gap: 12px 24px;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-rule);
-
-  @media (min-width: 768px) {
-    grid-template-columns: var(--rail) minmax(0, 1fr);
-  }
-}
-
-.case-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
-
-  @media (min-width: 768px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  dt {
-    margin-bottom: 4px;
-    opacity: 0.6;
-  }
-}
-
-.case-lede {
-  max-width: 34em;
-  font-size: clamp(1.375rem, 1.1rem + 1vw, 2rem);
+  align-content: center;
+  padding-inline: var(--edge);
+  background: var(--paper);
+  font-size: clamp(2rem, 4.4vw, 5rem);
   line-height: 1.2;
-  letter-spacing: -0.015em;
-  text-wrap: pretty;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  visibility: hidden;
+}
 
-  @media (min-width: 768px) {
-    margin-left: calc(var(--rail) + 24px);
+.loading .loader {
+  visibility: visible;
+  /* if the script never arrives the page still opens */
+  animation: give-up 0s 12s forwards;
+}
+
+.loader-line {
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  background: var(--ink);
+  transform: scaleY(var(--p));
+}
+
+.loader[data-leaving] .loader-line {
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.55s var(--ease-both);
+}
+
+.loader[data-leaving] .rise > span {
+  transform: translateY(-125%);
+  transition: transform 0.5s var(--ease-both);
+}
+
+@keyframes give-up {
+  to {
+    visibility: hidden;
   }
 }
 
-.case-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+/* ── about: a statement set along the centre line ──────────────────────────── */
+
+.statement {
+  font-size: clamp(1.75rem, 3.35vw, 4rem);
+  line-height: 1.18;
 }
 
-.case-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9em;
-  max-width: 40rem;
-  font-size: 1.0625rem;
-  line-height: 1.5;
+.statement p {
+  letter-spacing: -0.035em;
   text-wrap: pretty;
+  view-timeline: --statement;
 }
 
-/* the brief: its three sections side by side, each under its own rule */
-.case[data-kind="brief"] {
-  @media (min-width: 768px) {
-    .case-sections {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 32px;
-    }
-
-    .case-section {
-      grid-template-columns: 1fr;
-      align-content: start;
+/* the words come up to full ink one after another as the page moves */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .word {
+      animation: ink linear both;
+      animation-timeline: --statement;
+      animation-range: cover calc(16% + 27% * var(--i) / var(--count)) cover
+        calc(22% + 27% * var(--i) / var(--count));
     }
   }
 }
 
-.case-pair {
+@keyframes ink {
+  from {
+    opacity: 0.14;
+  }
+}
+
+.about-more {
+  margin-top: clamp(2rem, 5vh, 3.5rem);
+}
+
+.about-body {
+  max-width: 27em;
+  font-size: var(--t-item);
+  line-height: 1.45;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.figures {
+  margin-top: clamp(4rem, 14vh, 8rem);
+  font-size: var(--t-name);
+  line-height: 1.28;
+}
+
+.figures .pair {
+  position: relative;
+}
+
+.figures dd {
+  letter-spacing: -0.035em;
+}
+
+.covers::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* ── selected work: titles on alternate sides, pictures across the line ─────── */
+
+.billing,
+.credits,
+.roles {
+  margin-top: clamp(4rem, 14vh, 8rem);
+}
+
+.title-row {
   display: grid;
-  gap: 24px 12px;
-
-  @media (min-width: 768px) {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.case-frame {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--fg) 4%, transparent);
-
-  &[data-shape="detail"] {
-    aspect-ratio: 4 / 3;
-  }
-
-  /* no picture yet */
-  &[data-empty] {
-    display: grid;
-    place-items: center;
-    border: 1px dashed var(--color-rule);
-  }
-
-  img {
-    object-fit: cover;
-  }
-}
-
-.case-figure figcaption {
-  margin-top: 8px;
-  opacity: 0.6;
-}
-
-/* a single rendered layer from start to finish: if the browser re-renders the picture
-   when it lands, its sharpness visibly pops */
-.project-image {
-  will-change: transform;
-  position: relative;
-  aspect-ratio: 4 / 5;
-  width: min(100%, 52vh);
-  overflow: hidden;
-
-  img {
-    object-fit: cover;
-  }
-}
-
-/* ── experience: slim picture bands, one opened into a title over its details ── */
-.xp-bands {
-  --slim: 64px;
-  --tall: 112px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-
-  @variant h-scroll {
-    --slim: max(64px, calc(var(--h) * 0.1));
-    --tall: max(140px, calc(var(--h) * 0.24));
-    flex: none;
-    width: max(36rem, var(--h));
-  }
-}
-
-.xp-band {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--gap);
+  align-items: center;
   width: 100%;
-  height: var(--slim);
-  padding: 0 16px;
-  overflow: hidden;
-  /* the year is sized against the band, so it grows with it as the band opens */
-  container-type: size;
-  text-align: left;
+  min-height: 23.5vw;
   cursor: pointer;
-
-  img {
-    object-fit: cover;
-    /* closed bands rest in grey; the open one takes colour */
-    filter: brightness(0.3) grayscale(1);
-    transition: filter 0.6s;
-  }
-
-  /* closed, a blurred copy covers the picture; it's overscanned so the blur
-     doesn't soften its edges into the gap, and it fades away as the band opens */
-  .xp-blur {
-    filter: brightness(0.3) grayscale(1) blur(8px);
-    /* kept on its own layer so the blur is drawn once and the fade only composites */
-    will-change: opacity;
-    transition:
-      opacity 0.6s,
-      filter 0.6s;
-  }
-
-  &:focus-visible {
-    outline-offset: 4px;
-  }
 }
 
-.xp-item[data-open] .xp-band {
-  height: var(--tall);
-
-  img {
-    filter: brightness(0.5) grayscale(0);
-  }
-
-  /* only fades: the blur and dimming stay as they were, so nothing repaints */
-  .xp-blur {
-    /* not quite 0, so the browser keeps it drawn and the first close doesn't hitch */
-    opacity: 0.001;
-    filter: brightness(0.3) grayscale(1) blur(8px);
-  }
+.title-text {
+  grid-area: 1 / 2;
+  text-align: left;
 }
 
-/* a closed band lifts a little when pointed at, like the slats */
-.xp-item:not([data-open]) .xp-band:hover img {
-  filter: brightness(0.42) grayscale(1);
+.title-media {
+  grid-area: 1 / 1;
+  justify-self: end;
 }
 
-.xp-item:not([data-open]) .xp-band:hover .xp-blur {
-  filter: brightness(0.42) grayscale(1) blur(8px);
-}
-
-.xp-year {
-  position: relative;
-  font-family: var(--font-display);
-  font-size: 84cqh;
-  line-height: 0.78;
-
-  @variant h-scroll {
-    font-size: 96cqh;
-  }
-  color: var(--fg);
-  opacity: 0.55;
-  transition: opacity 0.6s;
-}
-
-.xp-item[data-open] .xp-year,
-.xp-band:hover .xp-year {
-  opacity: 1;
-}
-
-.xp-band-meta {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  align-self: center;
+.title-row[data-side="left"] .title-text {
+  grid-area: 1 / 1;
   text-align: right;
 }
 
-/* the details open underneath, from nothing to their own height */
-.xp-detail {
+.title-row[data-side="left"] .title-media {
+  grid-area: 1 / 2;
+  justify-self: start;
+}
+
+.title-name {
+  font-size: var(--t-title);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+
+.title-blurb {
+  display: block;
+  margin-top: 0.6rem;
+  font-size: var(--t-item);
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+.title-more {
+  display: block;
+  margin-top: 0.9rem;
+}
+
+.title-media {
+  position: relative;
+  display: block;
+  width: 27.5vw;
+  aspect-ratio: 5 / 4;
+  overflow: clip;
+  transition: clip-path 0.8s var(--ease);
+}
+
+.title-media img {
+  object-fit: cover;
+  transition: transform 1.4s var(--ease);
+}
+
+/* ── what opens under a project ────────────────────────────────────────────── */
+
+.fold {
   display: grid;
   grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.75s var(--ease-both),
+    visibility 0s 0.75s;
 }
 
-.xp-item[data-open] .xp-detail {
+.fold[data-open] {
   grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.75s var(--ease-both);
 }
 
-.xp-detail-clip {
+.fold > div {
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 
-.xp-detail-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 40rem;
-  padding: 18px 0 14px;
+.pair.study {
+  align-items: start;
+  padding-block: 1.5rem clamp(4rem, 14vh, 8rem);
 }
 
-.xp-points {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  li > .xp-line {
-    position: relative;
-    padding-left: 1.4em;
-
-    &::before {
-      content: "—";
-      position: absolute;
-      left: 0;
-    }
-  }
+.study-side {
+  display: grid;
+  justify-items: end;
+  gap: 1.75rem;
 }
 
-.xp-line {
-  display: block;
+.study-cover {
+  position: relative;
+  width: min(100%, 22rem);
+  aspect-ratio: 4 / 5;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .xp-band {
-    transition: height 0.7s var(--ease);
-  }
-
-  .xp-detail {
-    transition: grid-template-rows 0.7s var(--ease);
-  }
-
-  /* the lines of a role rise from behind their own edges as it opens */
-  .xp-item[data-open] .xp-line {
-    animation: xp-line 0.7s cubic-bezier(0.25, 1, 0.5, 1) backwards;
-    animation-delay: 0.18s;
-  }
-
-  .xp-item[data-open] p:nth-child(2) > .xp-line { animation-delay: 0.22s; }
-  .xp-item[data-open] li:nth-child(1) > .xp-line { animation-delay: 0.26s; }
-  .xp-item[data-open] li:nth-child(2) > .xp-line { animation-delay: 0.29s; }
-  .xp-item[data-open] li:nth-child(3) > .xp-line { animation-delay: 0.32s; }
-  .xp-item[data-open] li:nth-child(4) > .xp-line { animation-delay: 0.35s; }
-  .xp-item[data-open] p:nth-last-child(-n + 2) > .xp-line { animation-delay: 0.38s; }
+.study-cover img {
+  object-fit: cover;
 }
 
-@keyframes xp-line {
-  from {
-    transform: translateY(125%);
-  }
+.study-text {
+  max-width: 35rem;
 }
 
-/* the sliding window and the picture inside it, for Previous and Next (lib/morph.ts);
-   each keeps its own layer so nothing re-renders when a wipe ends */
-.project-wipe {
+.study-text > * + * {
+  margin-top: 2.25rem;
+}
+
+.study-lede {
+  font-size: var(--t-item);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 1rem;
+  text-align: left;
+}
+
+.facts > div {
+  display: contents;
+}
+
+.facts dt {
+  text-align: right;
+}
+
+.study h4 {
+  margin-bottom: 0.4rem;
+  font-size: var(--t-item);
+  line-height: 1.3;
+}
+
+.study section p + p {
+  margin-top: 0.8rem;
+}
+
+.study figure img {
+  width: 100%;
+  height: auto;
+}
+
+.more {
+  margin-top: clamp(4rem, 12vh, 7rem);
+}
+
+/* ── stack: names pass a label that waits in the middle of the screen ───────── */
+
+.credits {
+  font-size: clamp(1.5rem, 5.2vw, 6rem);
+  line-height: 1.14;
+}
+
+.pair.credit-group {
+  align-items: start;
+}
+
+.credit-group + .credit-group {
+  margin-top: 0.75em;
+}
+
+.credit-group h3 {
+  position: sticky;
+  top: calc(50svh - 0.57em);
+}
+
+.credit-group h3 span {
+  display: inline-block;
+  transition: transform 0.6s var(--ease);
+}
+
+.credit-group li {
+  color: #949494;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  transition: color 0.4s ease;
+}
+
+.credit-group li[data-lit] {
+  color: var(--ink);
+  transition-duration: 0.15s;
+}
+
+/* ── experience ────────────────────────────────────────────────────────────── */
+
+.pair.role {
+  align-items: start;
+}
+
+.role + .role {
+  margin-top: clamp(6rem, 20vh, 11rem);
+}
+
+.role-name {
+  font-size: var(--t-name);
+  line-height: 1.2;
+}
+
+h3.role-name {
+  letter-spacing: -0.04em;
+}
+
+.role-side {
+  position: sticky;
+  top: calc(var(--bar) + 2rem);
+}
+
+.role-side .role-name {
+  margin-bottom: 0.75rem;
+}
+
+.role-detail {
+  max-width: 35rem;
+  margin-top: 0.9rem;
+}
+
+.role-points {
+  margin-block: 1.75rem;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.role-points > * + * {
+  margin-top: 0.8rem;
+}
+
+/* ── freelance: the cast list ──────────────────────────────────────────────── */
+
+.cast {
+  --shot: clamp(9rem, 13vw, 16rem);
+  position: relative;
+  margin-top: clamp(3rem, 10vh, 6rem);
+}
+
+.cast-row {
+  width: 100%;
+  padding-block: 0.85rem;
+  cursor: pointer;
+  font-size: var(--t-item);
+  line-height: 1.3;
+}
+
+.cast-name {
+  /* clear of the picture at the right edge */
+  padding-right: calc(var(--shot) + 1.5rem);
+  letter-spacing: -0.025em;
+  text-align: left;
+}
+
+.cast-blurb {
+  justify-self: end;
+  max-width: 24em;
+  text-wrap: balance;
+}
+
+.cast-side {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--shot);
+  pointer-events: none;
+}
+
+.cast-frame {
+  position: sticky;
+  top: calc(50svh - var(--shot) * 0.7);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.cast-frame[data-on] {
+  opacity: 1;
+}
+
+.cast-shots {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: clip;
+}
+
+/* each picture is uncovered over the last, which leaves once it's out of sight */
+.cast-shot {
   position: absolute;
   inset: 0;
-  overflow: clip;
-  will-change: transform;
+  clip-path: inset(100% 0 0);
+  transition: clip-path 0s 0.7s;
 }
 
-/* Picture and words are centred as one group, so the column has to be exactly as wide
-   as its text: the longest word of the title, or the description up to a readable
-   measure. The title's size leaves room across the window; 4em is about its longest
-   word, 120px the side padding and the gap, 52vh the picture. */
-@media (min-width: 768px) {
-  .project-copy {
-    --size: min(calc(var(--h) / 4.6), calc((100vw - 64px) / 4));
-    flex: none;
-    width: min-content;
+.cast-shot[data-on] {
+  z-index: 1;
+  clip-path: inset(0);
+  transition: clip-path 0.7s var(--ease);
+}
 
-    & > p {
-      width: max-content;
-      max-width: 20rem;
-    }
+.cast-shot img {
+  object-fit: cover;
+}
+
+.cast-frame p {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.6rem;
+  font-size: 0.9375rem;
+}
+
+/* ── end card: fade to black ───────────────────────────────────────────────── */
+
+.last-card {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: clamp(2.5rem, 8svh, 6rem);
+  margin-top: var(--section);
+  padding-bottom: calc(var(--bar) + 1.5rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.last-card,
+.bar[data-dark] {
+  --paper: #111111;
+  --ink: #f4f4f4;
+  --soft: #a3a3a3;
+}
+
+.end-title {
+  justify-self: center;
+  font-size: min(11.5vw, 19svh);
+}
+
+.end-title .line:nth-child(2) {
+  margin-left: 1.9em;
+}
+
+.end-credits {
+  font-size: var(--t-item);
+  line-height: 1.4;
+}
+
+.end-credits > * + * {
+  margin-top: 1.5rem;
+}
+
+.end-credits ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.1em;
+}
+
+.end-credits .note {
+  max-width: 24em;
+  margin-top: 0.35rem;
+}
+
+/* ── where there is a cursor, pictures wait for it ─────────────────────────── */
+
+@media (hover: hover) and (min-width: 56rem) {
+  .title-media {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  .title-media img {
+    transform: scale(1.14);
+  }
+
+  .title-row[data-side="left"] .title-media {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .title-row:is(:hover, :focus-visible, [data-open]) .title-media {
+    clip-path: inset(0);
+  }
+
+  .title-row:is(:hover, :focus-visible, [data-open]) .title-media img {
+    transform: none;
   }
 }
 
-@variant project-row {
-  .project-copy {
-    --size: min(calc(var(--h) / 4.6), calc((100vw - 120px - 52vh) / 4));
+/* elsewhere each opens once, as it is scrolled to */
+@media not all and (hover: hover) and (min-width: 56rem) {
+  .fx .title-media:not([data-in]) {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .fx .title-media:not([data-in]) img {
+    transform: scale(1.14);
+  }
+
+  .cast-side {
+    display: none;
+  }
+
+  .cast-name {
+    padding-right: 0;
   }
 }
 
-/* What changes between projects sits in a mask, and [data-swap] slides inside it
-   (src/lib/morph.ts). The padding gives accents and underlines room inside the clip,
-   and the negative margin keeps it out of the layout. */
-.swap-mask,
-.swap-word {
-  overflow: clip;
-  padding: 0.2em 0.02em;
-  margin: -0.2em -0.02em;
-}
+/* ── phones and narrow windows ─────────────────────────────────────────────── */
 
-.swap-mask {
-  display: block;
-}
+@media (max-width: 55.99rem) {
+  :root {
+    --t-title: min(16.5vw, 6.5rem);
+    --t-name: clamp(1.25rem, 6.6vw, 2.25rem);
+    --t-huge: min(17.5vw, 20svh);
+  }
 
-.swap-word {
-  display: inline-block;
-}
+  .bar nav,
+  .bar-bottom .wide {
+    display: none;
+  }
 
-[data-swap] {
-  display: block;
-}
+  .menu-button {
+    display: block;
+  }
 
-.swap-word > [data-swap] {
-  display: inline-block;
-}
+  /* text to read stacks; short credits keep their centre line */
+  .pair.stacks {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.6rem;
+  }
 
-/* the card opening is driven from src/lib/morph.ts; the bars rise once it has nearly
-   landed, from behind their own edge, without any fading */
-@media (prefers-reduced-motion: no-preference) {
-  .project[open] .project-rise {
-    animation: project-rise 0.8s var(--ease) 0.5s backwards;
+  .pair.stacks > :first-child {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .card-credit {
+    font-size: 1.0625rem;
+  }
+
+  .statement h2 {
+    font-size: var(--t-lede);
+  }
+
+  .about-more {
+    display: block;
+  }
+
+  .figures {
+    font-size: min(1.5rem, 5.1vw);
+    line-height: 1.6;
+  }
+
+  .figures .pair {
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  }
+
+  .title-row {
+    display: block;
+    min-height: 0;
+    text-align: left;
+  }
+
+  .title-row[data-side="left"] .title-text {
+    text-align: left;
+  }
+
+  .title-media {
+    width: 100%;
+    margin-top: 1.25rem;
+  }
+
+  .billing article + article {
+    margin-top: 4.5rem;
+  }
+
+  .pair.study {
+    row-gap: 2rem;
+  }
+
+  .study-side {
+    justify-items: start;
+  }
+
+  .facts dt {
+    text-align: left;
+  }
+
+  .bar-bottom {
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .runtime {
+    min-width: 0;
+    margin-left: 0.5em;
+  }
+
+  /* the job, then where, then when */
+  .role > div {
+    display: contents;
+  }
+
+  .pair.role {
+    row-gap: 0;
+  }
+
+  .role-side .role-name {
+    order: -2;
+    margin-bottom: 0;
+  }
+
+  h3.role-name {
+    order: -1;
+    margin-bottom: 0.5rem;
+  }
+
+  .pair.cast-row {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 0.1rem;
+    padding-block: 0.9rem;
+    font-size: 1.5rem;
+  }
+
+  .pair > .cast-blurb {
+    color: var(--soft);
+    font-size: 1.125rem;
+    text-align: left;
+  }
+
+  .hero-title .line:nth-child(1) {
+    margin-left: 0;
+  }
+
+  .hero-title .line:nth-child(2) {
+    margin-left: 0.55em;
+  }
+
+  .hero-title .line:nth-child(3) {
+    margin-left: 0.15em;
+  }
+
+  .end-title {
+    font-size: min(12.6vw, 20svh);
+  }
+
+  .end-title .line:nth-child(2) {
+    margin-left: 1.4em;
   }
 }
 
-@keyframes project-rise {
-  from {
-    clip-path: inset(0% 0% 100% 0%);
-    translate: 0 1.1em;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
-  to {
-    clip-path: inset(-20% -5% -20% -5%);
-    translate: 0 0;
+
+  .roll-credits {
+    display: none;
   }
 }
 
-/* no dimming layer: it would switch on and off in one frame as the view opens and closes */
-.project::backdrop {
-  background: transparent;
+@media print {
+  .loader,
+  .bar,
+  .light {
+    display: none;
+  }
 }

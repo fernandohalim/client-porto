@@ -37,7 +37,7 @@ export type Project = {
   blurb: string;
   stack: string[];
   year: string;
-  /** shown under the opened project; placeholder text until written (content/cases.ts) */
+  /** shown under the project; placeholder text until written (content/cases.ts) */
   study: CaseStudy;
 };
 
@@ -134,7 +134,7 @@ export const EXPERIENCE = {
   roles: [
     {
       short: "Rintis",
-      /** a stand-in behind the band, by choice not a photo of the place */
+      /** a stand-in, by choice not a photo of the place */
       image: "/abstract/xp-rintis.jpg",
       role: "Fullstack Developer",
       focus: "Fraud detection systems",
@@ -320,13 +320,14 @@ export const FREELANCE = {
 
 // Counted from the lists above, so the numbers stay true as projects come and go.
 export const ABOUT_STATS = [
-  { value: String(FREELANCE.clients.length), label: "Freelance clients" },
-  { value: String(WORK.projects.length), label: "Products of my own" },
+  { value: String(FREELANCE.clients.length), label: "Freelance clients", href: "#freelance" },
+  { value: String(WORK.projects.length), label: "Products of my own", href: "#work" },
   {
     value: String(FREELANCE.clients.filter((c) => c.kind === "live").length),
     label: "Client sites live now",
+    href: "#freelance",
   },
-  { value: "2022", label: "Building since" },
+  { value: "2022", label: "Building since", href: "#experience" },
 ];
 
 /* ── contact ────────────────────────────────────────────────────────────── */
