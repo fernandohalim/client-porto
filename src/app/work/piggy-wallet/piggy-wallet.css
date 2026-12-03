@@ -1,0 +1,656 @@
+/* The scenes of the Piggy Wallet case study. What it shares with the other projects is in
+   globals.css. */
+
+.piggy {
+  /* twelve letters on one line */
+  --name: min(17vw, 66svh);
+  /* the app's own colours, and a deeper indigo to put them on */
+  --indigo: #5b5bd6;
+  --indigo-deep: #232069;
+  --lilac: #b9b9ff;
+  --mist: #f6f4fc;
+  --gold: #f5a623;
+  --danger: #ef5a6f;
+}
+
+.piggy-heading {
+  font-size: clamp(2rem, 4.4vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+/* ── a week of lunches, in coins ───────────────────────────────────────────── */
+
+.piggy-lunch {
+  --ink: #f5f4fb;
+  --soft: #c9c7ee;
+  margin-top: var(--section);
+  padding: clamp(5rem, 13vh, 8rem) var(--edge) clamp(3rem, 8vh, 5rem);
+  background: var(--indigo-deep);
+  color: var(--ink);
+}
+
+.piggy-week {
+  /* how much higher each coin lies than the one under it */
+  --step: clamp(5px, 1.02svh, 11px);
+  position: relative;
+  max-width: 84rem;
+  margin: clamp(2.5rem, 8vh, 5rem) auto 0;
+}
+
+/* in the corner that the stacks can never reach */
+.piggy-left {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.piggy-sum {
+  font-size: clamp(2.5rem, 8vw, 8.5rem);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+.piggy-left .serif {
+  margin-top: 0.3em;
+  font-size: var(--t-name);
+  line-height: 1.2;
+}
+
+.piggy-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: clamp(0.2rem, 1.6vw, 1.75rem);
+  text-align: center;
+}
+
+/* room for a week of saving above the line, and for one bad day below it */
+.piggy-stack {
+  position: relative;
+  height: calc(51 * var(--step));
+  background: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.3)) no-repeat 0
+    calc(100% - 8 * var(--step)) / 100% 1px;
+}
+
+.piggy-stack i {
+  --face: var(--gold);
+  --rim: #c97c06;
+  position: absolute;
+  bottom: calc((8 + var(--up)) * var(--step));
+  left: 50%;
+  width: min(100%, 6.2rem);
+  height: calc(1.75 * var(--step));
+  border-radius: 50% / 46%;
+  background: var(--face);
+  box-shadow:
+    inset 0 calc(-0.6 * var(--step)) 0 var(--rim),
+    inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  transform: translateX(-50%);
+  transition:
+    background-color 0.35s ease,
+    box-shadow 0.35s ease,
+    opacity 0.35s ease;
+}
+
+.piggy-stack [data-coin="kept"] {
+  --face: var(--lilac);
+  --rim: #7f7fe6;
+}
+
+.piggy-stack [data-coin="owed"] {
+  --face: var(--danger);
+  --rim: #b02a43;
+}
+
+.piggy-stack [data-coin="eaten"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+}
+
+.piggy-day {
+  font-size: var(--t-item);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.piggy-day .serif {
+  display: block;
+  min-height: 1.25em;
+  color: var(--soft);
+}
+
+.piggy-eat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.5rem;
+  font-size: var(--t-item);
+  font-variant-numeric: tabular-nums;
+}
+
+.piggy-eat > span {
+  min-width: 1.7em;
+}
+
+.piggy-eat button {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  cursor: pointer;
+  line-height: 1;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.piggy-eat [aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.35;
+}
+
+@media (hover: hover) {
+  .piggy-eat [aria-disabled="false"]:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
+}
+
+.piggy-rest {
+  margin-top: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+/* ── through a tunnel ──────────────────────────────────────────────────────── */
+
+.piggy-offline {
+  text-align: center;
+}
+
+.piggy-offline > p {
+  max-width: 33em;
+  margin: 1.5rem auto 0;
+  font-size: var(--t-item);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.piggy-ride {
+  margin: clamp(2rem, 6vh, 4rem) calc(var(--edge) * -1) 0;
+}
+
+.piggy-ride svg {
+  display: block;
+  width: 100%;
+}
+
+.piggy-ride .piggy-ride-tall {
+  display: none;
+}
+
+.piggy-ride text {
+  fill: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.piggy-ride .piggy-ride-note {
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.piggy-ride .piggy-ride-name {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+.piggy-ride [data-under] text,
+.piggy-ride text[data-under] {
+  fill: #f5f4fb;
+}
+
+.piggy-tunnel {
+  fill: var(--indigo-deep);
+}
+
+.piggy-lane {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.piggy-lane[data-under] {
+  stroke: #f5f4fb;
+}
+
+.piggy-lane[data-lost] {
+  stroke: rgb(255 255 255 / 0.4);
+  stroke-dasharray: 2 9;
+}
+
+.piggy-send {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 4;
+}
+
+.piggy-ride circle {
+  fill: var(--gold);
+}
+
+/* ── a real screen, and one of its keys ────────────────────────────────────── */
+
+.piggy-keypad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: var(--section);
+}
+
+.piggy-keypad > * {
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(34rem, 92svh, 52rem);
+}
+
+.piggy-keypad > :first-child {
+  align-items: center;
+  justify-content: flex-end;
+  padding: 3rem var(--edge) 0;
+  background: var(--mist);
+}
+
+.piggy-keypad img {
+  width: auto;
+  max-width: 100%;
+  height: clamp(30rem, 82svh, 47rem);
+  object-fit: contain;
+  object-position: bottom;
+  /* the app's sheet is a shade off the panel, so its sides fade into it */
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.piggy-keypad > :last-child {
+  justify-content: center;
+  padding: 3rem var(--edge) 3rem clamp(1.5rem, 4vw, 4rem);
+  background: #4646b8;
+  color: #f5f4fb;
+}
+
+.piggy-zeros {
+  display: block;
+  margin-left: -0.04em;
+  font-size: min(25vw, 56svh);
+  font-weight: 500;
+  line-height: 0.8;
+  letter-spacing: -0.075em;
+}
+
+.piggy-keypad h2 .serif {
+  display: block;
+  margin-top: 0.7em;
+  font-size: var(--t-name);
+  line-height: 1.2;
+}
+
+.piggy-keypad p {
+  max-width: 24em;
+  margin-top: 1rem;
+  font-size: var(--t-item);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ── two names that become one ─────────────────────────────────────────────── */
+
+.piggy-rents {
+  margin-top: clamp(3rem, 10vh, 6rem);
+  text-align: center;
+}
+
+.piggy-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 2rem;
+  justify-content: center;
+  font-size: var(--t-item);
+}
+
+.piggy-ways button {
+  padding-block: 0.4rem;
+  cursor: pointer;
+}
+
+.piggy-ids {
+  /* thirty-six characters across the page */
+  --id: min(4.9vw, 5.6rem);
+  margin-top: clamp(2rem, 6vh, 3.5rem);
+  font-size: var(--id);
+  line-height: 1.25;
+}
+
+.piggy-ids p {
+  display: flex;
+  flex-direction: column;
+}
+
+.piggy-ids p:last-child {
+  flex-direction: column-reverse;
+}
+
+.piggy-ids .serif {
+  font-size: var(--t-lede);
+  line-height: 1.6;
+}
+
+.piggy-id {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  animation: piggy-apart 0.9s var(--ease-both) both;
+}
+
+.piggy-ids p:first-child .piggy-id {
+  --way: 50%;
+}
+
+.piggy-ids p:last-child .piggy-id {
+  --way: -50%;
+}
+
+[data-named] .piggy-id {
+  color: var(--indigo);
+  animation-name: piggy-meet;
+}
+
+/* once they lie on top of each other, one is enough */
+[data-named] p:last-child .piggy-id {
+  animation:
+    piggy-meet 0.9s var(--ease-both) both,
+    leave 0s 0.9s forwards;
+}
+
+@keyframes piggy-apart {
+  from {
+    opacity: 0;
+    transform: translateY(var(--way));
+  }
+}
+
+@keyframes piggy-meet {
+  to {
+    transform: translateY(var(--way));
+  }
+}
+
+.piggy-paid {
+  margin-top: clamp(1.5rem, 5vh, 3rem);
+  font-size: var(--t-name);
+  line-height: 1.28;
+}
+
+.piggy-paid > :last-child {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  text-align: left;
+}
+
+/* ── two months of beads ───────────────────────────────────────────────────── */
+
+.piggy-days-band {
+  margin-top: var(--section);
+  --ink: #f5f4fb;
+  --soft: #d3d2f5;
+  padding: clamp(5rem, 13vh, 8rem) var(--edge) clamp(4rem, 11vh, 7rem);
+  background: #35359a;
+  color: var(--ink);
+}
+
+.piggy-band-top {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 33rem);
+  gap: 1rem 3rem;
+  align-items: end;
+}
+
+.piggy-band-top p {
+  font-size: var(--t-item);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.piggy-same {
+  margin-top: clamp(2.5rem, 8vh, 5rem);
+}
+
+.piggy-row > p {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-item);
+  font-weight: 500;
+}
+
+.piggy-beads {
+  --big: clamp(6.5rem, 8vw, 9rem);
+  display: flex;
+  height: var(--big);
+  /* so the rent, on the first, stays inside the row */
+  padding-inline: calc(var(--big) * 0.38);
+  margin-block: 0.75rem 1.5rem;
+}
+
+.piggy-beads i {
+  position: relative;
+  flex: 1;
+}
+
+.piggy-beads i::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(3px, var(--size) * var(--big));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  transform: translate(-50%, -50%);
+  transition:
+    width 0.6s var(--ease),
+    background-color 0.35s ease;
+}
+
+.piggy-beads [data-counted]::before {
+  background: rgb(167 167 255 / 0.62);
+  box-shadow: none;
+}
+
+.piggy-row[data-now] [data-counted]::before {
+  background: rgb(255 255 255 / 0.76);
+}
+
+/* the month is shorter than that */
+.piggy-beads [data-none]::before {
+  display: none;
+}
+
+/* a day that hasn't come yet */
+.piggy-beads [data-ahead]::before {
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.4);
+}
+
+.piggy-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.piggy-verdict > p {
+  font-size: var(--t-title);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+.piggy-verdict ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.6rem;
+  font-size: var(--t-item);
+}
+
+.piggy-verdict button {
+  padding-block: 0.4rem;
+  cursor: pointer;
+}
+
+.piggy-band-note {
+  max-width: 36em;
+  margin-top: clamp(2rem, 6vh, 3.5rem);
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+/* ── phones and narrow windows ─────────────────────────────────────────────── */
+
+@media (max-width: 55.99rem) {
+  .piggy {
+    --name: min(17vw, 60svh);
+  }
+
+  .piggy-week {
+    --step: clamp(3.6px, 0.66svh, 8px);
+  }
+
+  .piggy-sum {
+    font-size: min(11.5vw, 5rem);
+  }
+
+  .piggy-left .serif {
+    font-size: 1.3rem;
+  }
+
+  .piggy-day,
+  .piggy-eat {
+    font-size: 1.0625rem;
+  }
+
+  .piggy-day .serif {
+    font-size: min(0.9375rem, 3.6vw);
+  }
+
+  /* more above, less below */
+  .piggy-eat {
+    flex-direction: column-reverse;
+    margin-top: 0.25rem;
+  }
+
+  /* beside each other, so the number above stays in view */
+  .pair.piggy-rest {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    margin-top: 1.25rem;
+  }
+
+  .piggy-offline {
+    text-align: left;
+  }
+
+  .piggy-ride .piggy-ride-wide {
+    display: none;
+  }
+
+  .piggy-ride .piggy-ride-tall {
+    display: block;
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+
+  .piggy-ride text,
+  .piggy-ride .piggy-ride-name {
+    font-size: 16px;
+  }
+
+  .piggy-ride .piggy-ride-note {
+    font-size: 13.5px;
+  }
+
+  .piggy-send {
+    stroke-width: 3;
+  }
+
+  .piggy-keypad {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .piggy-keypad > * {
+    min-height: 0;
+  }
+
+  .piggy-keypad > :first-child {
+    padding: 2.5rem 0 0;
+  }
+
+  .piggy-keypad img {
+    height: auto;
+    max-height: 78svh;
+  }
+
+  .piggy-keypad > :last-child {
+    padding: 4.5rem var(--edge) 4rem;
+  }
+
+  .piggy-zeros {
+    font-size: 53vw;
+  }
+
+  .piggy-ids {
+    --id: 4.85vw;
+    line-height: 1.5;
+  }
+
+  .piggy-band-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* the months hang side by side, and the days run down */
+  .piggy-rows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--gap);
+  }
+
+  .piggy-row > p {
+    flex-direction: column;
+    align-items: center;
+    font-size: min(1.0625rem, 4.4vw);
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .piggy-beads {
+    --big: 5.25rem;
+    flex-direction: column;
+    height: min(34rem, 50svh);
+    padding: calc(var(--big) * 0.42) 0 0;
+    margin-block: 0.75rem 0;
+  }
+
+  .piggy-verdict ul {
+    column-gap: 1.3rem;
+    font-size: 1.125rem;
+  }
+}

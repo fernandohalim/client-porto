@@ -1,0 +1,564 @@
+/* The scenes of the noted. case study. What it shares with the other projects is in
+   globals.css. */
+
+.noted {
+  --name: min(30vw, 66svh);
+  /* the app's own orange and black, and the orange with most of its light gone */
+  --orange: #d97757;
+  --rust: #471a0c;
+  --night: #0a0a0a;
+  --peach: #f8dccd;
+  /* one colour for each device */
+  --laptop: #ffab87;
+  --phone: #ffdf8e;
+  --code: var(--font-mono), ui-monospace, monospace;
+}
+
+/* ── one note on two devices ───────────────────────────────────────────────── */
+
+.noted-afternoon {
+  --ink: #fdf1ea;
+  --soft: #e9c3b1;
+  margin-top: var(--section);
+  padding: clamp(5rem, 13vh, 8rem) var(--edge) clamp(3rem, 8vh, 5rem);
+  background: var(--rust);
+  color: var(--ink);
+}
+
+.noted-merge {
+  --row: 1.5;
+  max-width: 84rem;
+  margin: clamp(2.5rem, 7vh, 4.5rem) auto 0;
+}
+
+.noted-merge [data-device="laptop"],
+.noted-merge [data-from="laptop"] {
+  --who: var(--laptop);
+}
+
+.noted-merge [data-device="phone"],
+.noted-merge [data-from="phone"] {
+  --who: var(--phone);
+}
+
+.noted-merge [data-from="laptop phone"] {
+  --who: #fff;
+}
+
+.noted-devices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: clamp(1rem, 3vw, 3rem);
+}
+
+.noted-devices label {
+  display: block;
+}
+
+.noted-devices .serif,
+.noted-both .serif,
+.noted-tries .serif {
+  font-size: var(--t-lede);
+  line-height: 1.3;
+}
+
+.noted-devices .serif {
+  color: var(--who);
+}
+
+.noted-devices textarea,
+.noted-result {
+  font-family: var(--code);
+  font-size: clamp(1rem, min(1.5vw, 2.7svh), 1.6rem);
+  line-height: var(--row);
+  letter-spacing: -0.03em;
+}
+
+.noted-devices textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.9em 1.1em;
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 0.3);
+  box-shadow: inset 0 3px 0 var(--who);
+  caret-color: var(--who);
+  resize: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+
+.noted-devices textarea:focus-visible {
+  outline: 2px solid var(--who);
+  outline-offset: 2px;
+}
+
+.noted-join {
+  display: block;
+  width: 100%;
+  height: clamp(2rem, 7svh, 4.5rem);
+}
+
+.noted-join path {
+  fill: none;
+  stroke: var(--who);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.noted-both {
+  text-align: center;
+}
+
+.noted-result {
+  display: inline-block;
+  min-width: min(100%, 15em);
+  min-height: calc(6.2 * var(--row) * 1em);
+  margin-top: 0.4rem;
+  font-size: clamp(1rem, min(1.9vw, 3.3svh), 2rem);
+  text-align: left;
+}
+
+.noted-result > p {
+  overflow-wrap: anywhere;
+}
+
+/* what is new, in the colour of where it came from */
+.noted-result [data-from] > span {
+  padding: 0.06em 0.35em 0.1em;
+  margin-left: -0.35em;
+  border-radius: 0.2em;
+  background: var(--who);
+  box-decoration-break: clone;
+  color: var(--rust);
+  white-space: pre-wrap;
+}
+
+.noted-clash {
+  padding-left: 0.9em;
+  border-left: 2px solid var(--ink);
+}
+
+.noted-clash button {
+  display: block;
+  padding-block: 0.05em;
+  cursor: pointer;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .noted-clash:has(button:hover) button:not(:hover) {
+    opacity: 0.45;
+  }
+
+  .noted-clash button {
+    transition: opacity 0.35s ease;
+  }
+}
+
+.noted-tries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 1.1em;
+  margin-top: clamp(1.5rem, 4vh, 2.75rem);
+}
+
+.noted-tries .serif {
+  font-size: 1em;
+}
+
+/* ── where a line came from ────────────────────────────────────────────────── */
+
+.noted-fork {
+  margin-top: clamp(3rem, 9vh, 5.5rem);
+}
+
+.noted-fork svg {
+  display: block;
+  width: calc(100% + 2 * var(--edge));
+  margin: clamp(1rem, 4vh, 2.5rem) calc(var(--edge) * -1) 0;
+}
+
+.noted-fork .noted-fork-tall {
+  display: none;
+}
+
+.noted-fork path {
+  fill: none;
+}
+
+.noted-thin {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.noted-thick {
+  stroke: var(--orange);
+  stroke-width: 22;
+  stroke-dasharray: var(--long) 2;
+  stroke-dashoffset: calc(var(--from) * -1);
+  transition:
+    stroke-dasharray 0.8s var(--ease-both),
+    stroke-dashoffset 0.8s var(--ease-both),
+    opacity 0.2s ease;
+}
+
+.noted-thick[data-off] {
+  opacity: 0;
+  transition-delay: 0s, 0s, 0.6s;
+}
+
+.noted-fork text {
+  fill: var(--ink);
+}
+
+.noted-fork-name {
+  font-family: var(--serif);
+  font-size: 33px;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.noted-fork-line {
+  font-family: var(--code);
+  font-size: 29px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.noted-fork .noted-fork-change {
+  fill: #a8452a;
+  font-size: 24px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.noted-fork-change[data-on] {
+  opacity: 1;
+  transition-delay: 0.5s;
+}
+
+.noted-fork-line[data-none] {
+  fill: #767676;
+}
+
+.noted-answer {
+  margin-top: clamp(1rem, 4vh, 2.5rem);
+  font-size: clamp(2rem, 5.6vw, 6.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ── the question itself ───────────────────────────────────────────────────── */
+
+.noted-asks {
+  margin-top: var(--section);
+  padding: clamp(5rem, 14vh, 9rem) var(--edge) 0;
+  overflow: clip;
+  background: var(--peach);
+}
+
+.noted-asks h2 {
+  max-width: 8em;
+  font-size: clamp(2.75rem, 8.4vw, 10rem);
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+}
+
+.noted-asks p {
+  max-width: 25em;
+  margin: clamp(1.5rem, 4vh, 2.5rem) 0 0 auto;
+  font-size: var(--t-item);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.noted-asks img {
+  width: min(100%, 84rem);
+  height: auto;
+  margin: clamp(2.5rem, 7vh, 4.5rem) auto 0;
+}
+
+/* ── taken out, and put in ─────────────────────────────────────────────────── */
+
+.noted-back h2 {
+  font-size: var(--t-name);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.noted-back ul {
+  margin: clamp(2rem, 6vh, 4rem) calc(var(--edge) * -1) 0;
+}
+
+.noted-back li + li {
+  margin-top: 0.5rem;
+}
+
+.noted-back li p {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2em;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.28em var(--edge) 0.34em calc(var(--edge) + 1.3em);
+  font-size: clamp(1.5rem, 3.4vw, 4.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.05em;
+}
+
+.noted-back li p::before {
+  position: absolute;
+  left: var(--edge);
+  font-family: var(--code);
+  letter-spacing: 0;
+}
+
+.noted-back li p:first-child {
+  background: #f6e3dd;
+  color: #7d3a28;
+}
+
+.noted-back li p:first-child::before {
+  content: "−";
+}
+
+.noted-back li p:last-child {
+  background: #dfebd3;
+  color: #1f3d12;
+}
+
+.noted-back li p:last-child::before {
+  content: "+";
+}
+
+.noted-back :is(del, ins) {
+  text-decoration: none;
+}
+
+.noted-back li span {
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+/* ── one line of markdown ──────────────────────────────────────────────────── */
+
+.noted-marks {
+  --ink: #e5e5e5;
+  --soft: #a3a3a3;
+  margin-top: var(--section);
+  padding: clamp(4rem, 11vh, 7rem) var(--edge) clamp(2.5rem, 7vh, 4rem);
+  background: var(--night);
+  color: var(--ink);
+}
+
+.noted-marks > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.noted-marks h2 {
+  font-size: var(--t-name);
+  line-height: 1.2;
+}
+
+.noted-marks > div:first-child p {
+  max-width: 25em;
+  font-size: var(--t-item);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* three lines, and room for the marks to come back */
+.noted-line {
+  min-height: calc(3 * 1.18em);
+  padding-bottom: 0.2em;
+  box-sizing: content-box;
+  margin-top: clamp(2rem, 7vh, 4.5rem);
+  font-family: var(--code);
+  font-size: min(6.8vw, 11.5svh);
+  line-height: 1.18;
+  letter-spacing: -0.05em;
+}
+
+.noted-line b {
+  color: #fff;
+}
+
+.noted-line i {
+  color: #fff;
+}
+
+.noted-line code {
+  color: #a8c08a;
+}
+
+.noted-line .cm-editor {
+  max-height: calc(5 * 1.18em);
+  outline: none;
+}
+
+.noted-line .cm-scroller {
+  font-family: var(--code) !important;
+  line-height: 1.18;
+  scrollbar-width: none;
+}
+
+.noted-line .cm-content,
+.noted-line .cm-line {
+  padding: 0;
+}
+
+.noted-line .cm-cursor {
+  border-left-width: 0.045em !important;
+}
+
+.noted-line:focus-within {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+.noted-tools {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.6rem;
+  margin-top: 1rem;
+}
+
+.noted-tools > :last-child {
+  margin-left: auto;
+}
+
+/* ── phones and narrow windows ─────────────────────────────────────────────── */
+
+@media (max-width: 55.99rem) {
+  .noted {
+    --name: min(34vw, 60svh);
+  }
+
+  .noted-merge {
+    --row: 1.36;
+    margin-top: 2rem;
+  }
+
+  .noted-devices {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.6rem;
+  }
+
+  .noted-devices label {
+    position: relative;
+  }
+
+  .noted-devices .serif {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.8rem;
+    font-size: 1rem;
+  }
+
+  .noted-devices textarea {
+    height: calc(5 * var(--row) * 1em + 1.1rem);
+    margin: 0;
+    padding: 0.55rem 0.8rem;
+  }
+
+  .noted-join {
+    display: none;
+  }
+
+  .noted-both .serif {
+    margin-top: 0.7rem;
+    font-size: 1rem;
+  }
+
+  .noted-result {
+    display: block;
+    font-size: 1rem;
+    margin: 0;
+    padding-inline: 0.8rem;
+  }
+
+  .noted-tries {
+    margin-top: 0.5rem;
+    font-size: min(1rem, 4.2vw);
+  }
+
+  .noted-tries ul {
+    flex-wrap: nowrap;
+    column-gap: 0.85em;
+    white-space: nowrap;
+  }
+
+  .noted-tries .serif {
+    display: none;
+  }
+
+  .noted-fork .noted-fork-wide {
+    display: none;
+  }
+
+  .noted-fork .noted-fork-tall {
+    --wide: min(100vw, 34rem);
+    display: block;
+    width: var(--wide);
+    margin: 1rem 0 0 calc((100% - var(--wide)) / 2);
+  }
+
+  .noted-answer {
+    margin-top: 0.75rem;
+    font-size: min(7.2vw, 3rem);
+  }
+
+  .noted-thin {
+    stroke-width: 1.5;
+  }
+
+  .noted-thick {
+    stroke-width: 13;
+  }
+
+  .noted-fork-name {
+    font-size: 18px;
+  }
+
+  .noted-fork-line {
+    font-size: 13.5px;
+  }
+
+  .noted-fork .noted-fork-change {
+    font-size: 15px;
+  }
+
+  .noted-asks p {
+    margin-left: 0;
+  }
+
+  .noted-back li p {
+    display: block;
+  }
+
+  .noted-back li span {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .noted-tools {
+    column-gap: 1.2rem;
+    font-size: 1.0625rem;
+  }
+
+  .noted-line {
+    min-height: calc(5 * 1.18em);
+    font-size: min(10.6vw, 9.5svh);
+  }
+}

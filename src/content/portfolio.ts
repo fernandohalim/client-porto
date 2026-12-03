@@ -2,7 +2,7 @@
 // Every word and number the portfolio shows, in one place.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { briefCase, type CaseStudy, longCase } from "./cases";
+import { briefCase, type CaseStudy } from "./cases";
 
 export const PERSON = {
   name: "Fernando Halim",
@@ -37,8 +37,10 @@ export type Project = {
   blurb: string;
   stack: string[];
   year: string;
+  /** a case study with a page of its own; takes the place of `study` */
+  page?: string;
   /** shown under the project; placeholder text until written (content/cases.ts) */
-  study: CaseStudy;
+  study?: CaseStudy;
 };
 
 export const WORK = {
@@ -47,48 +49,48 @@ export const WORK = {
   projects: [
     {
       title: "lūme",
-      image: "/abstract/work-lume.jpg",
+      image: "/work/lume/crescent.webp",
       slug: "lume",
       blurb: "Spotify miniplayer that samples cover art for its glow",
       stack: ["Tauri", "Rust"],
       year: "2026",
-      study: longCase(),
+      page: "/work/lume",
     },
     {
       title: "nest.",
-      image: "/abstract/work-nest.jpg",
+      image: "/work/nest/hatchling.webp",
       slug: "nest",
       blurb: "AI receipt scanning with a group settlement engine",
       stack: ["Next", "Gemini"],
       year: "2026",
-      study: longCase(),
+      page: "/work/nest",
     },
     {
       title: "Tempo",
-      image: "/abstract/work-tempo.jpg",
+      image: "/work/tempo/asleep.webp",
       slug: "tempo",
       blurb: "Desktop clock widget — timer, alarm, stopwatch",
       stack: ["Electron", "React"],
       year: "2026",
-      study: longCase(),
+      page: "/work/tempo",
     },
     {
       title: "Piggy Wallet",
-      image: "/abstract/work-piggy-wallet.jpg",
+      image: "/work/piggy-wallet/bank.webp",
       slug: "piggy-wallet",
       blurb: "Offline-first expense tracker with a budget system",
       stack: ["Next", "IDB"],
       year: "2026",
-      study: longCase(),
+      page: "/work/piggy-wallet",
     },
     {
       title: "noted.",
-      image: "/abstract/work-noted.jpg",
+      image: "/work/noted/letter.webp",
       slug: "noted",
       blurb: "Offline-first markdown editor with 3-way merge",
       stack: ["Next", "IDB"],
       year: "2026",
-      study: longCase(),
+      page: "/work/noted",
     },
   ] as Project[],
   openSource: {

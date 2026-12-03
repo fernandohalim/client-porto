@@ -3,6 +3,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import { LIGHT } from "@/lib/light";
 import { prefersReducedMotion, READY } from "@/lib/scroll";
+import { titleAtRest } from "@/lib/turn";
 
 // the light covers this much of its remaining way to the cursor in a 60th of a second
 const FOLLOW = 0.075;
@@ -10,17 +11,20 @@ const SWEEP = 2600;
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
-// A headline set line by line, the last line in the serif. Behind the letters lies a
+// A headline set line by line, the last line in the serif (a single line stays plain). Behind the letters lies a
 // picture, and a soft light lets it through: once, sweeping across when the headline
 // first arrives, and then wherever the cursor goes. The letters themselves never move.
 export default function Headline({
   lines,
   as: Tag,
   className,
+  light: picture = LIGHT,
 }: {
   lines: string[];
   as: "h1" | "h2";
   className: string;
+  /** the picture behind the letters */
+  light?: string;
 }) {
   const root = useRef<HTMLHeadingElement>(null);
   const light = useRef<HTMLSpanElement>(null);
@@ -92,11 +96,12 @@ export default function Headline({
       async ([entry]) => {
         if (!entry.isIntersecting) return;
         seen.disconnect();
-        const picture = new Image();
-        picture.src = LIGHT;
+        const image = new Image();
+        image.src = picture;
         await Promise.all([
-          picture.decode().catch(() => {}),
+          image.decode().catch(() => {}),
           new Promise((r) => setTimeout(r, 900)), // once the lines have risen
+          titleAtRest(),
         ]);
         if (!live || glow.style.opacity === "1") return;
         sweepFrom = performance.now();
@@ -118,9 +123,9 @@ export default function Headline({
       area.removeEventListener("pointermove", onMove);
       area.removeEventListener("pointerleave", onLeave);
     };
-  }, []);
+  }, [picture]);
 
-  const face = (i: number) => (i === lines.length - 1 ? "serif" : undefined);
+  const face = (i: number) => (i > 0 && i === lines.length - 1 ? "serif" : undefined);
 
   return (
     <Tag ref={root} className={`huge ${className}`}>
@@ -133,7 +138,7 @@ export default function Headline({
         ref={light}
         aria-hidden
         className="light"
-        style={{ backgroundImage: `url("${LIGHT}")` }}
+        style={{ backgroundImage: `url("${picture}")` }}
       >
         {lines.map((line, i) => (
           <span key={line} className="line">

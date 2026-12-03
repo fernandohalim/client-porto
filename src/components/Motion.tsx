@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useLayoutEffect } from "react";
 import Lenis from "lenis";
 import { prefersReducedMotion, READY, scroller } from "@/lib/scroll";
+import { arrived } from "@/lib/turn";
 
 // Smooth scrolling, section links, and letting headline lines rise once they're seen.
 export default function Motion() {
+  const pathname = usePathname();
+
   useEffect(() => {
     const lenis = prefersReducedMotion() ? null : new Lenis({ autoRaf: true, lerp: 0.085 });
     scroller.current = lenis;
@@ -23,7 +27,33 @@ export default function Motion() {
       else target.scrollIntoView();
       target.focus({ preventScroll: true });
     };
-    document.addEventListener("click", onClick);
+    // before React, so a next/link to this page doesn't also jump there
+    document.addEventListener("click", onClick, true);
+
+    const begin = () => lenis?.start();
+    if (document.documentElement.classList.contains("loading")) {
+      lenis?.stop();
+      window.addEventListener(READY, begin, { once: true });
+    }
+
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener(READY, begin);
+      lenis?.destroy();
+      scroller.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => arrived(pathname), [pathname]);
+
+  // each page has its own lines and pictures to wait for
+  useEffect(() => {
+    const loading = document.documentElement.classList.contains("loading");
+    // a glide still under way would carry on down the new page
+    if (!loading) {
+      scroller.current?.stop();
+      scroller.current?.start();
+    }
 
     const seen = new IntersectionObserver(
       (entries) => {
@@ -35,23 +65,16 @@ export default function Motion() {
       },
       { rootMargin: "0px 0px -8% 0px" },
     );
-    const begin = () => {
-      lenis?.start();
+    const begin = () =>
       document.querySelectorAll("main .rise, main .wipe").forEach((line) => seen.observe(line));
-    };
-    if (document.documentElement.classList.contains("loading")) {
-      lenis?.stop();
-      window.addEventListener(READY, begin, { once: true });
-    } else begin();
+    if (loading) window.addEventListener(READY, begin, { once: true });
+    else begin();
 
     return () => {
-      document.removeEventListener("click", onClick);
       window.removeEventListener(READY, begin);
       seen.disconnect();
-      lenis?.destroy();
-      scroller.current = null;
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

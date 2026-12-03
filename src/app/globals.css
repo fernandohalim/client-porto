@@ -137,7 +137,8 @@ section:focus {
 }
 
 .drawn .underdraw,
-[aria-current] .underdraw {
+[aria-current] .underdraw,
+[aria-pressed="true"] .underdraw {
   background-position: 0 100%;
   background-size: 100% max(1px, 0.035em);
 }
@@ -328,6 +329,50 @@ html.rolling .bar-bottom::before {
 
 .bar button {
   cursor: pointer;
+}
+
+/* the name rolls up out of the bar and the way back follows it in, and the reverse */
+.bar-swap {
+  display: grid;
+  clip-path: inset(0 -1rem);
+}
+
+.bar-swap > a {
+  grid-area: 1 / 1;
+  justify-self: start;
+  transition:
+    transform 0.9s var(--ease-both),
+    visibility 0s;
+}
+
+.bar-swap > a[inert] {
+  visibility: hidden;
+  transform: translateY(-100%);
+  transition-delay: 0s, 0.9s;
+}
+
+.bar-swap > .back[inert] {
+  transform: translateY(100%);
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.back svg {
+  width: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  transition: transform 0.5s var(--ease);
+}
+
+@media (hover: hover) {
+  .back:hover svg {
+    transform: translateX(-0.25em);
+  }
 }
 
 .menu-button {
@@ -911,6 +956,768 @@ h3.role-name {
   margin-top: 0.35rem;
 }
 
+/* ── a project's own page: what they all share ─────────────────────────────── */
+
+/* long reading in large thin type needs more ink than the homepage does */
+.case {
+  --ink: #0c0c0c;
+  --soft: #3d3d3d;
+  color: var(--ink);
+}
+
+.case .serif {
+  font-weight: 500;
+}
+
+.case .figures {
+  font-weight: 500;
+}
+
+.huge.case-name {
+  font-size: var(--name);
+  /* the proportions of .title-name, so one can turn into the other */
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+.case-opening {
+  padding-top: calc(var(--section) * 0.6);
+}
+
+.case-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.6rem;
+  margin-top: 1.75rem;
+  font-size: var(--t-item);
+}
+
+/* a heading alone ends at the centre line like any other label */
+.case-heading {
+  width: calc(50% - var(--gap) / 2);
+  text-align: right;
+}
+
+.case-prose > * + * {
+  margin-top: 1em;
+}
+
+.case-claim {
+  margin-bottom: 1rem;
+  font-size: var(--t-name);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.fixes {
+  margin-top: clamp(2.5rem, 8vh, 4.5rem);
+}
+
+.fixes > * + * {
+  margin-top: 2.75rem;
+}
+
+.fixes dt {
+  font-size: var(--t-lede);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.choices {
+  font-size: var(--t-item);
+  line-height: 1.4;
+}
+
+.choices ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.1em;
+}
+
+.choices :is(button, label) {
+  padding-block: 0.3rem;
+  cursor: pointer;
+}
+
+.case-rows {
+  margin-top: clamp(3rem, 10vh, 6rem);
+  font-size: var(--t-name);
+  font-weight: 500;
+  line-height: 1.28;
+}
+
+.case-rows.case-made {
+  margin-top: clamp(2rem, 6vh, 3.5rem);
+}
+
+.case-rows dt {
+  text-wrap: balance;
+}
+
+.case-rows dd {
+  letter-spacing: -0.035em;
+}
+
+/* ── nest. ─────────────────────────────────────────────────────────────────── */
+
+.nest {
+  --name: min(37vw, 66svh);
+}
+
+/* ── lūme ──────────────────────────────────────────────────────────────────── */
+
+.lume {
+  --name: min(38vw, 66svh);
+}
+
+/* a dark room, lit by the window that is open in it */
+.room {
+  --ink: #f2f3f5;
+  --soft: #9a9ca5;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: clamp(30rem, 80svh, 48rem);
+  margin-top: clamp(3rem, 10vh, 6rem);
+  overflow: clip;
+  background: #0f0f12;
+  color: var(--ink);
+}
+
+.room-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 1.5rem;
+}
+
+.room-light,
+.room-window {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+.room-light {
+  width: 130%;
+  height: 210%;
+  mask-image: radial-gradient(
+    closest-side,
+    rgb(0 0 0 / 0.7),
+    rgb(0 0 0 / 0.5) 25%,
+    rgb(0 0 0 / 0.24) 52%,
+    rgb(0 0 0 / 0.07) 78%,
+    transparent
+  );
+  /* the colour changes as fast as it does in the app */
+  transition:
+    background-color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.4s ease;
+}
+
+.room-window {
+  max-width: none;
+  color-scheme: normal;
+  transition:
+    width 0.55s var(--ease),
+    height 0.55s var(--ease),
+    opacity 0.5s ease;
+}
+
+.room[data-lit] .room-screen > * {
+  opacity: 1;
+}
+
+/* closed to the tray, it takes its light along */
+.room[data-away] .room-screen > * {
+  opacity: 0;
+}
+
+.room-controls {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  column-gap: 1.6rem;
+  padding: 1rem var(--edge) 1.75rem;
+  font-size: var(--t-item);
+}
+
+.room-controls button {
+  padding-block: 0.4rem;
+  cursor: pointer;
+}
+
+.cover,
+.jump {
+  margin-top: clamp(3rem, 10vh, 6rem);
+}
+
+.choices label {
+  display: inline-block;
+}
+
+.choices label[data-on] .underdraw,
+.choices label:focus-within .underdraw {
+  background-position: 0 100%;
+  background-size: 100% max(1px, 0.035em);
+}
+
+.pair.cover-work {
+  align-items: stretch;
+  margin-top: 2.5rem;
+}
+
+.cover-art {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 26rem);
+  aspect-ratio: 1;
+  border-radius: 1.1rem;
+  overflow: clip;
+}
+
+.cover-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.cover-art > img[data-on] {
+  opacity: 1;
+}
+
+.cover-result {
+  display: flex;
+  flex-direction: column;
+  max-width: 32rem;
+}
+
+/* one bar for each of the 36 hues */
+.votes {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 2px;
+  min-height: 9rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.votes > span {
+  flex: 1;
+  opacity: 0.35;
+  transition: height 0.6s var(--ease);
+}
+
+.votes > [data-won] {
+  opacity: 1;
+}
+
+.cover-result dl {
+  margin-top: 1.25rem;
+  font-size: var(--t-item);
+  line-height: 1.6;
+}
+
+.cover-result dl > div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  align-items: baseline;
+}
+
+.cover-result dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  vertical-align: -0.06em;
+}
+
+.cover-note {
+  min-height: 3em;
+  margin-top: 0.5rem;
+}
+
+/* the same jump from both sides */
+.jump {
+  display: block;
+  font-size: clamp(1.375rem, 4.2vw, 4.75rem);
+  line-height: 1.25;
+}
+
+.jump :is(thead, tbody, caption) {
+  display: block;
+}
+
+.jump caption {
+  margin-bottom: 2rem;
+  font-size: var(--t-item);
+}
+
+.jump th {
+  font-size: var(--t-item);
+  text-align: left;
+}
+
+.jump td {
+  letter-spacing: -0.045em;
+}
+
+.jump [data-passing] td:first-child {
+  color: #949494;
+}
+
+/* the centre line as the wall between the two */
+.pair.halves {
+  position: relative;
+  align-items: start;
+  margin-top: clamp(3rem, 10vh, 6rem);
+  font-size: var(--t-lede);
+  line-height: 1.5;
+}
+
+.halves::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  background: var(--ink);
+}
+
+.halves-name {
+  margin-bottom: 0.4em;
+  font-size: var(--t-title);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+/* ── Tempo ─────────────────────────────────────────────────────────────────── */
+
+.tempo {
+  --name: min(31vw, 66svh);
+  /* the app's own colours */
+  --cream: #f7f1e8;
+  --cream-deep: #ece0d0;
+  --edge-line: #e2d5c3;
+  --clay: #c8795a;
+  --clay-deep: #a85e42;
+  --clay-soft: #e6c2b0;
+  --sage: #8fa68e;
+  --cocoa: #4a3f38;
+  --cocoa-soft: #8a7969;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 84rem;
+  margin: clamp(2rem, 7vh, 4rem) auto 0;
+  column-gap: clamp(0.5rem, 2vw, 2rem);
+  font-size: var(--t-item);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.modes img {
+  width: 100%;
+  height: auto;
+}
+
+.modes li {
+  text-wrap: balance;
+}
+
+/* the capsule is drawn in its own pixels, and --px is how large one of them is here */
+.capsule-demo {
+  margin-top: clamp(3rem, 10vh, 6rem);
+}
+
+.capsule-size {
+  max-width: 84rem;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.capsule {
+  --px: calc(100cqi / 224);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--px));
+  height: calc(58 * var(--px));
+  padding-inline: calc(16 * var(--px));
+  border: max(1px, calc(0.4 * var(--px))) solid var(--edge-line);
+  border-radius: 999px;
+  background: linear-gradient(var(--cream), var(--cream-deep));
+  box-shadow: 0 calc(6 * var(--px)) calc(14 * var(--px)) calc(-7 * var(--px)) rgb(74 63 56 / 0.4);
+  color: var(--cocoa);
+  font-family: var(--font-nunito), sans-serif;
+  /* keeps the colour inside the round ends */
+  isolation: isolate;
+  overflow: clip;
+  transition:
+    background-color 0.5s ease,
+    border-color 0.5s ease;
+}
+
+.capsule-fill {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: color-mix(in srgb, var(--clay-soft) 55%, transparent);
+  transform-origin: left;
+}
+
+.capsule-dot {
+  width: calc(7 * var(--px));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sage);
+}
+
+.capsule[data-status="running"] .capsule-dot {
+  background: var(--clay);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+.capsule[data-status="paused"] .capsule-dot {
+  background: var(--cocoa-soft);
+}
+
+.capsule-time {
+  font-size: calc(24 * var(--px));
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.capsule button {
+  cursor: pointer;
+}
+
+.capsule svg {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.capsule rect {
+  stroke: none;
+}
+
+.capsule-button {
+  display: grid;
+  place-items: center;
+  width: calc(30 * var(--px));
+  aspect-ratio: 1;
+  margin-left: auto;
+  border-radius: 50%;
+  color: var(--cocoa-soft);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.capsule-button svg {
+  width: calc(14 * var(--px));
+}
+
+@media (hover: hover) {
+  .capsule-button:hover {
+    background: rgb(247 241 232 / 0.8);
+    color: var(--cocoa);
+  }
+}
+
+.capsule[data-status="completed"] {
+  border-color: var(--clay-deep);
+  background: var(--clay);
+  color: var(--cream);
+  animation: glow 2.3s ease-in-out infinite;
+}
+
+.capsule[data-status="completed"] .capsule-dot {
+  background: var(--cream);
+}
+
+.capsule-done {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  font-size: calc(15 * var(--px));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.capsule-done svg {
+  width: calc(18 * var(--px));
+  fill: none;
+  stroke-width: 2.4;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes glow {
+  50% {
+    box-shadow: 0 calc(6 * var(--px)) calc(16 * var(--px)) 0 rgb(200 121 90 / 0.75);
+  }
+}
+
+.capsule-note {
+  margin: clamp(2rem, 5vh, 3rem) 0 clamp(2.5rem, 7vh, 4rem);
+  font-size: var(--t-item);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.capsule-demo .choices + .choices {
+  margin-top: 0.75rem;
+}
+
+.capsule-sounds {
+  margin-top: 1.75rem;
+}
+
+/* a laptop's afternoon: the line is the time its lid could be shut */
+.nap {
+  margin-top: clamp(4rem, 14vh, 8rem);
+}
+
+.nap-hint {
+  font-size: var(--t-lede);
+  line-height: 1.3;
+}
+
+.nap-open {
+  display: block;
+  margin-top: clamp(2.5rem, 8vh, 4.5rem);
+}
+
+.nap-open .pair {
+  font-size: var(--t-title);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+
+.nap-open .serif {
+  font-size: var(--t-name);
+}
+
+.nap-open input {
+  --thumb: 1.75rem;
+  display: block;
+  width: min(100%, 84rem);
+  height: 3rem;
+  margin: 1rem auto 0;
+  appearance: none;
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat center / 100% 1px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.nap-open input:active {
+  cursor: grabbing;
+}
+
+.nap-open input::-webkit-slider-runnable-track {
+  height: var(--thumb);
+  /* asleep up to here */
+  background: linear-gradient(var(--clay), var(--clay)) no-repeat 0 50% /
+    calc(var(--at) * 100%) 5px;
+}
+
+.nap-open input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  appearance: none;
+  border-radius: 50%;
+  background: var(--clay);
+}
+
+.nap-open input::-moz-range-progress {
+  height: 5px;
+  background: var(--clay);
+}
+
+.nap-open input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--clay);
+}
+
+.case-rows.nap-rows {
+  margin-top: 1.5rem;
+}
+
+.steady {
+  font-variant-numeric: tabular-nums;
+}
+
+.steady i {
+  font-style: normal;
+  font-variant-numeric: normal;
+}
+
+.questions > * + * {
+  margin-top: 0.45em;
+}
+
+.nap-wrong {
+  text-decoration: line-through;
+  text-decoration-thickness: max(1px, 0.035em);
+  color: #767676;
+}
+
+.nap-late {
+  letter-spacing: -0.02em;
+}
+
+/* the sentence waits in the middle of the screen for each of its endings */
+.pair.wont {
+  align-items: start;
+  font-size: var(--t-title);
+  line-height: 1.04;
+}
+
+.wont h2 {
+  position: sticky;
+  top: calc(50svh - 0.55em);
+}
+
+.wont h3 {
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.wont li + li {
+  margin-top: clamp(4rem, 13vh, 8rem);
+}
+
+.wont p {
+  margin-top: 1.25rem;
+}
+
+/* ── a project's title travels between its row and its page (lib/turn.ts) ───── */
+
+[data-turn] .bar-top {
+  view-transition-name: bar-top;
+}
+
+[data-turn] .bar-bottom {
+  view-transition-name: bar-bottom;
+}
+
+[data-turn] .light {
+  visibility: hidden;
+}
+
+::view-transition {
+  background: var(--paper);
+  pointer-events: none;
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+}
+
+/* the bars stay where they are, and change by themselves */
+::view-transition-old(bar-top),
+::view-transition-old(bar-bottom) {
+  display: none;
+}
+
+::view-transition-new(bar-top),
+::view-transition-new(bar-bottom) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  animation: leave 0.45s ease both;
+}
+
+::view-transition-new(root) {
+  animation: appear 0.75s ease 0.45s both;
+}
+
+/* on the way back the title is nearly home before the text around it appears */
+[data-turn="close"]::view-transition-new(root) {
+  animation-delay: 0.65s;
+}
+
+::view-transition-group(case-title) {
+  z-index: 1; /* in front of the closing picture */
+  animation-duration: 1.2s;
+  animation-timing-function: var(--ease-both);
+}
+
+/* on the way only the larger of the two is shown, so the letters stay sharp */
+::view-transition-old(case-title),
+::view-transition-new(case-title) {
+  height: 100%;
+  object-fit: contain;
+  animation: none;
+}
+
+[data-turn="open"]::view-transition-old(case-title) {
+  display: none;
+}
+
+/* on the way back it hands over to the row's own title as it lands */
+[data-turn="close"]::view-transition-old(case-title) {
+  mix-blend-mode: plus-lighter;
+  animation: leave 0.25s linear 0.95s both;
+}
+
+[data-turn="close"]::view-transition-new(case-title) {
+  mix-blend-mode: plus-lighter;
+  animation: appear 0.25s linear 0.95s both;
+}
+
+::view-transition-old(case-cover) {
+  animation: shut 0.75s var(--ease-both) both;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes shut {
+  /* needs a shape to start from, or it jumps */
+  from {
+    clip-path: inset(0);
+  }
+
+  to {
+    clip-path: var(--cover-shut);
+  }
+}
+
 /* ── where there is a cursor, pictures wait for it ─────────────────────────── */
 
 @media (hover: hover) and (min-width: 56rem) {
@@ -1077,6 +1884,119 @@ h3.role-name {
     color: var(--soft);
     font-size: 1.125rem;
     text-align: left;
+  }
+
+  .case-heading {
+    width: auto;
+    text-align: left;
+  }
+
+  .nest {
+    --name: min(45vw, 60svh);
+  }
+
+  .lume {
+    --name: min(42vw, 60svh);
+  }
+
+  /* the next card looks in from the side */
+  .modes {
+    display: flex;
+    margin-inline: calc(var(--edge) * -1);
+    padding-inline: calc(var(--edge) * 0.5);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .modes li {
+    flex: 0 0 82%;
+    scroll-snap-align: center;
+  }
+
+  .capsule-sounds > :first-child {
+    display: none;
+  }
+
+  .capsule-demo .choices + .choices {
+    margin-top: 1.5rem;
+  }
+
+  .nap-open .pair {
+    font-size: min(14vw, 4.5rem);
+  }
+
+  .nap-open .serif {
+    font-size: min(1.5rem, 5.5vw);
+    white-space: nowrap;
+  }
+
+  .pair.wont {
+    row-gap: 2rem;
+    font-size: min(12.5vw, 4.5rem);
+  }
+
+  .wont h2 {
+    position: static;
+  }
+
+  .wont li + li {
+    margin-top: 3rem;
+  }
+
+  .wont p {
+    margin-top: 0.75rem;
+  }
+
+  .room {
+    height: 70svh;
+  }
+
+  .room-light {
+    width: 230%;
+    height: 140%;
+  }
+
+  .room-controls {
+    column-gap: 1.3rem;
+    font-size: 1.125rem;
+  }
+
+  .pair.cover-work {
+    row-gap: 1.75rem;
+  }
+
+  .jump {
+    font-size: min(2.25rem, 5vw);
+    line-height: 1.5;
+  }
+
+  .jump td {
+    letter-spacing: -0.03em;
+  }
+
+  .case-rows {
+    font-size: min(1.5rem, 5.1vw);
+  }
+
+  .case-rows > * + * {
+    margin-top: 0.8rem;
+  }
+
+  .halves {
+    font-size: min(1.25rem, 4.1vw);
+  }
+
+  .halves li + li {
+    margin-top: 0.5em;
+  }
+
+  .halves li {
+    line-height: 1.25;
+  }
+
+  .case .figures .pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .hero-title .line:nth-child(1) {

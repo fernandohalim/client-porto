@@ -1,8 +1,6 @@
-import type { CSSProperties } from "react";
 import { ABOUT, ABOUT_STATS } from "@/content/portfolio";
 import Line from "./Line";
-
-const words = ABOUT.lede.split(" ");
+import Statement from "./Statement";
 
 // The statement and everything under it share one left edge, the centre line. Its words
 // come up to full ink as they're scrolled to.
@@ -11,15 +9,7 @@ export default function About() {
     <section id="about" tabIndex={-1} className="section">
       <div className="pair stacks statement">
         <h2 className="serif">About</h2>
-        <p style={{ "--count": words.length } as CSSProperties}>
-          {words.map((word, i) => (
-            <span key={i}>
-              <span className="word" style={{ "--i": i } as CSSProperties}>
-                {word}
-              </span>{" "}
-            </span>
-          ))}
-        </p>
+        <Statement text={ABOUT.lede} />
       </div>
       <div className="pair about-more">
         <span />

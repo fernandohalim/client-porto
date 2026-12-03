@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CONTACT, HERO, PERSON } from "@/content/portfolio";
 import { CREDITS_PX_PER_SECOND, rollCredits } from "@/lib/scroll";
+import BackLink from "./BackLink";
 import Line from "./Line";
 
 const SECTIONS = [
@@ -25,6 +28,8 @@ const REST = 900;
 // The app bar and footer that frame the page. They step out of the way while it moves
 // down, and return when it moves up, comes to rest, or reaches either end.
 export default function Bars({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const inCase = pathname.startsWith("/work/");
   const [current, setCurrent] = useState<string | null>(null);
   const [rolling, setRolling] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
@@ -48,7 +53,8 @@ export default function Bars({ children }: { children: ReactNode }) {
       timer = window.setTimeout(() => away(false), REST);
 
       const line = window.innerHeight * 0.45;
-      let now: string | null = null;
+      // a case study belongs to the work section
+      let now: string | null = inCase ? "work" : null;
       for (const { id } of SECTIONS) {
         const box = document.getElementById(id)?.getBoundingClientRect();
         if (box && box.top <= line) now = id;
@@ -68,7 +74,7 @@ export default function Bars({ children }: { children: ReactNode }) {
       bottom.current?.toggleAttribute("data-dark", card < window.innerHeight - 34);
 
       if (y < 60 || end - y < 60) away(false);
-      else if (by > 0) away(true);
+      else if (by > 0 && !html.dataset.turn) away(true);
       else if (by < -3) away(false);
     };
     const onFocus = (e: FocusEvent) => {
@@ -87,7 +93,7 @@ export default function Bars({ children }: { children: ReactNode }) {
       document.removeEventListener("focusin", onFocus);
       away(false);
     };
-  }, []);
+  }, [pathname, inCase]);
 
   const roll = () => {
     // the press that stopped the credits also lands here as a click
@@ -104,22 +110,31 @@ export default function Bars({ children }: { children: ReactNode }) {
   const links = (inMenu: boolean) =>
     SECTIONS.map((s) => (
       <li key={s.id}>
-        <a
+        <Link
           href={`/#${s.id}`}
           aria-current={current === s.id ? "location" : undefined}
           onClick={() => menu.current?.close()}
         >
           {inMenu ? s.name : <Line>{s.name}</Line>}
-        </a>
+        </Link>
       </li>
     ));
 
   return (
     <>
       <header ref={top} className="bar bar-top">
-        <a href={HOME}>
-          <Line>{PERSON.name}</Line>
-        </a>
+        {/* in a case study the way back takes the name's place */}
+        <div className="bar-swap">
+          <Link href={HOME} inert={inCase}>
+            <Line>{PERSON.name}</Line>
+          </Link>
+          <BackLink inert={!inCase} className="back" aria-label="Back to selected work">
+            <svg viewBox="0 0 18 10" aria-hidden>
+              <path d="M17 5H1.5M5.5 1l-4 4 4 4" />
+            </svg>
+            <Line>Back</Line>
+          </BackLink>
+        </div>
         <nav aria-label="Sections">
           <ul>{links(false)}</ul>
         </nav>

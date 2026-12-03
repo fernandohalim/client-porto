@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>lūme</title>
+    <!--
+      lūme's own interface: src/routes/+page.svelte and src/lib/theme.css from lume-app v1.0,
+      compiled unchanged with Vite into lume.js and lume.css. It normally runs in a Tauri
+      window. Here components/lume/Room.tsx, in the page around this frame, plays the part of
+      Tauri and of Spotify. Only moving the window is left out.
+    -->
+    <script>
+      const desk = parent !== window && parent.lumeDesk;
+      window.__TAURI_INTERNALS__ = {
+        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+        // arguments cross to Rust as plain data, so they do here too
+        invoke: async (name, args) => desk.invoke(name, JSON.parse(JSON.stringify(args ?? {}))),
+      };
+
+      // the lyrics follow the song inside their panel, without moving the page around the frame
+      Element.prototype.scrollIntoView = function ({ behavior }) {
+        const panel = this.closest(".lyrics");
+        const line = this.getBoundingClientRect();
+        const view = panel.getBoundingClientRect();
+        const by = line.top + line.height / 2 - view.top - view.height / 2;
+        panel.scrollTo({ top: panel.scrollTop + by, behavior });
+      };
+
+      // here the window stays in the middle, so a press on the pill always opens it
+      addEventListener(
+        "pointermove",
+        (e) => {
+          if (e.target instanceof Element && e.target.closest(".pill")) e.stopPropagation();
+        },
+        true,
+      );
+      addEventListener("pointerover", (e) => {
+        if (e.target instanceof Element) e.target.closest(".pill")?.removeAttribute("title");
+      });
+      // the app asks to hold on to the pointer a moment too late, which does no harm
+      addEventListener("unhandledrejection", (e) => {
+        if (String(e.reason).includes("setPointerCapture")) e.preventDefault();
+      });
+    </script>
+    <link rel="stylesheet" href="lume.css" />
+    <style>
+      /* nothing to drag */
+      .app .drag-handle, .app .grip { display: none; }
+      .pill.pill, .pill.pill:active { cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <script src="lume.js"></script>
+  </body>
+</html>
